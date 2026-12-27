@@ -40,6 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# app data (JSON database) — never commit
+# app data (database, files, backups) — never commit
 /data
 !.env.example
+
+# playwright
+/test-results/
+/playwright-report/

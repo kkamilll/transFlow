@@ -6,9 +6,10 @@ data
 !.env.example
 Dockerfile
 .dockerignore
-README.md
+README*.md
 *.tsbuildinfo
 docs
 tests
+e2e
 .github
 out
