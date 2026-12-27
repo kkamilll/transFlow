@@ -2,16 +2,18 @@
 
 import { useState } from 'react';
 import { Download, FileText, Plus, Receipt } from 'lucide-react';
+import { matches } from '@/lib/text';
 import { downloadCsv } from '@/lib/csv';
 import type { OrderStatus, TransportOrder } from '@/types/fleet';
 import type { ViewProps } from '../types';
-import { formatCurrency, formatDate } from '@/lib/date-utils';
-import { api, orderStatus, toOptions, today, lookup } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { formatDate, today } from '@/lib/dates';
+import { formatCurrency, formatDuration, isDone, toPln, ratePerKm } from '@/lib/finance';
+import { lookup, orderStatus, toOptions } from '@/lib/labels';
 import { toast } from '../Toaster';
-import { formatDuration, ratePerKm } from '@/lib/finance';
 import { RouteMap } from '../map/RouteMap';
 import { List, Map as MapIcon } from 'lucide-react';
-import { Badge, Button, Card, DataTable, EmptyState, PageHeader, RowActions, SearchInput, Segmented, Toolbar, cn, type Column } from '../ui';
+import { Badge, Button, Card, DataTable, EmptyState, PageHeader, Plate, RowActions, SearchInput, Segmented, Stats, Toolbar, cn, type Column } from '../ui';
 
 type Filter = 'active' | 'done' | 'all';
 
@@ -40,11 +42,10 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
     onChanged();
   };
 
-  const isDone = (o: TransportOrder) => o.status === 'delivered' || o.status === 'settled';
-
   const columns: Column<TransportOrder>[] = [
     {
       header: 'Trasa',
+      sort: (o) => o.orderNumber,
       cell: (o) => (
         <div className="min-w-0">
           <div className="text-sm font-medium text-slate-900">
@@ -56,6 +57,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
     },
     {
       header: 'Termin',
+      sort: (o) => o.loadingDate,
       cell: (o) => (
         <div className="text-xs leading-5 text-slate-600 tabular-nums">
           {formatDate(o.loadingDate)}
@@ -71,16 +73,16 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
         const v = vehicles.find((x) => x.id === o.assignedVehicleId);
         const d = drivers.find((x) => x.id === o.assignedDriverId);
         return (
-          <div className="text-xs leading-5">
-            <span className="font-mono text-slate-700">{v?.registration ?? '—'}</span>
-            <br />
-            <span className="text-slate-500">{d ? `${d.firstName} ${d.lastName}` : 'bez kierowcy'}</span>
+          <div className="text-xs">
+            <Plate>{v?.registration}</Plate>
+            <div className="mt-1 text-slate-500">{d ? `${d.firstName} ${d.lastName}` : 'bez kierowcy'}</div>
           </div>
         );
       },
     },
     {
       header: 'Dystans',
+      sort: (o) => o.route?.distanceKm,
       hideOnMobile: true,
       cell: (o) =>
         o.route ? (
@@ -95,6 +97,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
     },
     {
       header: 'Stawka',
+      sort: (o) => toPln(o),
       className: 'text-right',
       cell: (o) => (
         <div className="leading-5">
@@ -108,6 +111,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
       cell: (o) => (
         <select
           value={o.status}
+          aria-label={`Status zlecenia ${o.orderNumber}`}
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => setStatus(o, e.target.value as OrderStatus)}
           className={cn('h-7 rounded-md border-0 px-2 text-xs font-medium focus:ring-2 focus:ring-brand-500/30 focus:outline-none', statusSelectTone[lookup(orderStatus, o.status).tone])}
@@ -132,7 +136,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
 
   const rows = orders
     .filter((o) => (filter === 'all' ? true : filter === 'done' ? isDone(o) : !isDone(o)))
-    .filter((o) => `${o.orderNumber} ${o.clientName} ${o.loadingPlace} ${o.unloadingPlace}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((o) => matches(q, o.orderNumber, o.clientName, o.loadingPlace, o.unloadingPlace, vehicles.find((v) => v.id === o.assignedVehicleId)?.registration));
 
   const exportCsv = () =>
     downloadCsv(`zlecenia_${today()}.csv`, rows, [
@@ -164,14 +168,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
           </div>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        {stats.map((st, i) => (
-          <Card key={st.label} className={i === 0 ? 'col-span-2 p-4 sm:p-5 lg:col-span-1' : 'p-4 sm:p-5'}>
-            <div className="text-xs text-slate-500 sm:text-sm">{st.label}</div>
-            <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{st.value}</div>
-          </Card>
-        ))}
-      </div>
+      <Stats items={stats} />
 
       <Toolbar>
         <Segmented<Filter>

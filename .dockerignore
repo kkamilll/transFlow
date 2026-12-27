@@ -8,3 +8,7 @@ Dockerfile
 .dockerignore
 README.md
 *.tsbuildinfo
+docs
+tests
+.github
+out

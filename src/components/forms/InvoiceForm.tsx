@@ -3,24 +3,15 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { ClientData, InvoiceItem, TransportOrder } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, isoDate, today } from '@/lib/labels';
-import { invoiceTotals, lineTotals } from '@/lib/invoice-math';
+import { api } from '@/lib/api';
+import { addDays, today } from '@/lib/dates';
+import { formatMoney as money } from '@/lib/finance';
+import { invoiceTotals, isDomestic, lineTotals } from '@/lib/invoice-math';
 import { Button, Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
 
 type Item = Omit<InvoiceItem, 'quantity' | 'netPrice'> & { quantity: number | ''; netPrice: number | '' };
-
-const addDays = (iso: string, days: number) => {
-  const d = new Date(iso);
-  d.setDate(d.getDate() + days);
-  return isoDate(d);
-};
-
-/** Domestic = both places in Poland (no country given, or "Polska"). */
-const isDomestic = (o: TransportOrder) => [o.loadingPlace, o.unloadingPlace].every((p) => !p.includes(',') || /polska|poland/i.test(p));
-
-const money = (n: number, cur: string) => `${n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur === 'EUR' ? '€' : 'zł'}`;
 
 const VAT_OPTIONS = [
   { value: '23', label: '23%' },
@@ -96,7 +87,7 @@ export function InvoiceForm({ data, order, onClose, onSaved }: FormProps & { dat
       <form id="invoice-form" onSubmit={onSubmit}>
         <FormError message={error} />
         {!data.settings.company.nip && (
-          <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Uzupełnij dane swojej firmy w Ustawieniach — są wymagane na fakturze.</p>
+          <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Uzupełnij dane swojej firmy w Ustawieniach, są wymagane na fakturze.</p>
         )}
         <FormSection title="Nabywca">
           <Field label="Klient z listy" className="sm:col-span-2">
@@ -151,7 +142,7 @@ export function InvoiceForm({ data, order, onClose, onSaved }: FormProps & { dat
             <dt className="text-slate-500">VAT</dt><dd className="text-right tabular-nums">{money(totals.totalVat, f.currency)}</dd>
             <dt className="font-semibold text-slate-900">Brutto</dt><dd className="text-right font-semibold tabular-nums text-slate-900">{money(totals.totalGross, f.currency)}</dd>
           </dl>
-          <p className="mt-2 text-xs text-slate-400">Transport międzynarodowy zwykle 0% lub „np.” (odwrotne obciążenie) — stawkę potwierdź z księgowością.</p>
+          <p className="mt-2 text-xs text-slate-400">Transport międzynarodowy zwykle 0% lub „np.” (odwrotne obciążenie). Stawkę potwierdź z księgowością.</p>
         </fieldset>
 
         <FormSection title="Uwagi">

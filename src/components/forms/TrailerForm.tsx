@@ -2,7 +2,9 @@
 
 import type { Trailer } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, inYear, toOptions, trailerStatus, trailerType } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { inYear } from '@/lib/dates';
+import { toOptions, trailerStatus, trailerType } from '@/lib/labels';
 import { Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
@@ -60,6 +62,7 @@ export function TrailerForm({ trailer, onClose, onSaved }: FormProps & { trailer
           <Field label="Przegląd ważny do"><Input type="date" value={t.inspectionExpiry} onChange={set('inspectionExpiry')} /></Field>
           <Field label="Polisa OC ważna do"><Input type="date" value={t.ocExpiry} onChange={set('ocExpiry')} /></Field>
           <Field label="Ubezpieczyciel OC"><Input value={t.ocInsurer} onChange={set('ocInsurer')} /></Field>
+          <Field label="Nr polisy OC"><Input value={t.ocNumber} onChange={set('ocNumber')} /></Field>
           {t.type === 'reefer' && (
             <Field label="Certyfikat ATP ważny do"><Input type="date" value={t.atpExpiry ?? ''} onChange={set('atpExpiry')} /></Field>
           )}

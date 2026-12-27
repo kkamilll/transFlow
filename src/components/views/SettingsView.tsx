@@ -1,11 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Building2, DatabaseBackup, Download, Mail, MapPin, Plus, Send, Smartphone, Users } from 'lucide-react';
+import { Building2, DatabaseBackup, Mail, MapPin, Plus, Send, Smartphone, Users } from 'lucide-react';
 import type { PublicUser } from '@/types/fleet';
 import type { ViewProps } from '../types';
-import { formatDate } from '@/lib/date-utils';
-import { api, roleLabel } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { formatDate } from '@/lib/dates';
+import { roleLabel } from '@/lib/labels';
+import { LOCAL_MODE } from '@/lib/runtime';
+import { DataCard } from '../DataCard';
 import { toast } from '../Toaster';
 import { useForm } from '../forms/useForm';
 import { Badge, Button, Card, CardHeader, Field, FormError, Input, RowActions, Textarea } from '../ui';
@@ -49,12 +52,12 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
     <div className="animate-in">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Ustawienia</h1>
-        <p className="mt-1 text-sm text-slate-500">Dane firmy, konta użytkowników i automatyzacje</p>
+        <p className="mt-1 text-sm text-slate-500">{LOCAL_MODE ? 'Dane firmy na fakturach i kopie danych' : 'Dane firmy, konta użytkowników i automatyzacje'}</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <Card>
-          <CardHeader title="Dane firmy i przypomnienia" action={<Building2 className="h-4 w-4 text-slate-400" />} />
+          <CardHeader title="Dane firmy" action={<Building2 className="h-4 w-4 text-slate-400" />} />
           <form onSubmit={onSubmit} className="space-y-4 p-5">
             <FormError message={error} />
             <p className="text-xs text-slate-500">Dane sprzedawcy drukowane na fakturach.</p>
@@ -66,20 +69,24 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
               <Field label="Nr konta bankowego" className="sm:col-span-2"><Input value={c.bankAccount} onChange={set('bankAccount')} placeholder="PL00 0000 0000 0000 0000 0000 0000" /></Field>
               <Field label="E-mail"><Input type="email" value={c.email} onChange={set('email')} /></Field>
               <Field label="Telefon"><Input value={c.phone} onChange={set('phone')} /></Field>
-              <Field label="Przypomnienia e-mail — adresy (po przecinku)" className="sm:col-span-2">
-                <Textarea rows={2} value={c.reminderEmails} onChange={set('reminderEmails')} placeholder="szef@firma.pl, biuro@firma.pl" />
-              </Field>
+              {!LOCAL_MODE && (
+                <Field label="Adresy do przypomnień e-mail (po przecinku)" className="sm:col-span-2">
+                  <Textarea rows={2} value={c.reminderEmails} onChange={set('reminderEmails')} placeholder="szef@firma.pl, biuro@firma.pl" />
+                </Field>
+              )}
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" icon={Send} disabled={testing || !features.email} onClick={testMail} title={features.email ? '' : 'Najpierw skonfiguruj SMTP w .env'}>
+              {!LOCAL_MODE && <Button type="button" variant="secondary" icon={Send} disabled={testing || !features.email} onClick={testMail} title={features.email ? '' : 'Najpierw skonfiguruj SMTP w .env'}>
                 {testing ? 'Wysyłanie…' : 'Wyślij test'}
-              </Button>
+              </Button>}
               <Button type="submit" disabled={saving}>{saving ? 'Zapisywanie…' : 'Zapisz'}</Button>
             </div>
           </form>
         </Card>
 
         <div className="space-y-6">
+          {LOCAL_MODE && <DataCard onChanged={onChanged} />}
+          {!LOCAL_MODE && <>
           <Card>
             <CardHeader
               title="Konta użytkowników"
@@ -111,7 +118,7 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
               ))}
               {users.length === 0 && (
                 <li className="flex items-center gap-3 px-5 py-4 text-sm text-slate-500">
-                  <Users className="h-4 w-4 shrink-0" /> Dodaj konta dla dyspozytorów i kierowców — każdy loguje się własnym hasłem.
+                  <Users className="h-4 w-4 shrink-0" /> Dodaj konta dla dyspozytorów i kierowców. Każdy loguje się własnym hasłem.
                 </li>
               )}
             </ul>
@@ -128,9 +135,6 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
                     <Status ok={features.backup} on="Włączona" off="Wyłączona" />
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    <a href="/api/backup" download className="float-right ml-2 inline-flex items-center gap-1 font-medium text-blue-600 hover:underline">
-                      <Download className="h-3.5 w-3.5" /> Pobierz teraz
-                    </a>
                     Ostatnia: {features.lastBackup ? formatDate(features.lastBackup) : 'jeszcze nie wykonano'} · folder <code>data/backups</code>
                   </p>
                 </div>
@@ -172,6 +176,8 @@ export function SettingsView({ data, open, remove, onChanged }: ViewProps & { on
               </li>
             </ul>
           </Card>
+          <DataCard onChanged={onChanged} />
+          </>}
         </div>
       </div>
     </div>

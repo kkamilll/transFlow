@@ -151,7 +151,16 @@ export function rateLimit(key: string): { ok: boolean; retryAfter: number } {
   return global.ok && client.ok ? client : { ok: false, retryAfter: Math.max(global.retryAfter, client.retryAfter) };
 }
 
-export const resetRateLimit = (key: string) => attempts.delete(key);
+/**
+ * Gives back an attempt that turned out to be correct. The counter is not reset, otherwise anyone
+ * with an account could keep logging in to it to guess other passwords without a limit.
+ */
+export function refundRateLimit(key: string) {
+  for (const k of [key, '__global__']) {
+    const entry = attempts.get(k);
+    if (entry && entry.count > 0) entry.count--;
+  }
+}
 
 /** Limit for password / code checks made by a logged-in user (password change, 2FA settings). */
 export function accountRateLimit(userId: string) {

@@ -2,14 +2,15 @@
 
 import type { ClientData, PublicUser, Role } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, roleLabel, toOptions } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { roleLabel, toOptions } from '@/lib/labels';
 import { Field, FormError, FormSection, Input, Modal, Select } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
 
 const roleHelp: Record<Role, string> = {
   owner: 'Pełny dostęp: finanse, faktury, konta i ustawienia.',
-  dispatcher: 'Flota, kierowcy, zlecenia, klienci, koszty, serwis — bez faktur i kont.',
+  dispatcher: 'Flota, kierowcy, zlecenia, klienci, koszty, serwis, bez faktur i kont.',
   driver: 'Tylko własne zlecenia (bez stawek), zmiana statusu, CMR i zgłaszanie usterek.',
 };
 
@@ -64,7 +65,7 @@ export function UserForm({ user, data, onClose, onSaved }: FormProps & { user?: 
           {user?.twoFactor && !isSelf && (
             <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-2">
               <input type="checkbox" checked={u.resetTwoFactor} onChange={(e) => setValues((x) => ({ ...x, resetTwoFactor: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-brand-500" />
-              <span>Wyłącz logowanie dwuetapowe <span className="block text-xs text-slate-500">np. gdy pracownik zgubił telefon — włączy je ponownie w „Moje konto”</span></span>
+              <span>Wyłącz logowanie dwuetapowe <span className="block text-xs text-slate-500">np. gdy pracownik zgubił telefon; włączy je ponownie w „Moje konto”</span></span>
             </label>
           )}
           {!isSelf && (

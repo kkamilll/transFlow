@@ -2,7 +2,9 @@
 
 import type { Driver } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, driverStatus, inYear, toOptions } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { inYear } from '@/lib/dates';
+import { driverStatus, toOptions } from '@/lib/labels';
 import { Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
@@ -68,6 +70,7 @@ export function DriverForm({ driver, onClose, onSaved }: FormProps & { driver?: 
         <FormSection title="Uprawnienia">
           <Field label="Nr prawa jazdy"><Input value={d.drivingLicenseNumber} onChange={set('drivingLicenseNumber')} /></Field>
           <Field label="Kategorie"><Input value={d.categories} onChange={set('categories')} placeholder="C, C+E" /></Field>
+          <Field label="Prawo jazdy do"><Input type="date" value={d.licenseExpiry} onChange={set('licenseExpiry')} /></Field>
           <Field label="Badania lekarskie do"><Input type="date" value={d.medicalCheckupExpiry} onChange={set('medicalCheckupExpiry')} /></Field>
           <Field label="Psychotesty do"><Input type="date" value={d.psychologicalCheckupExpiry} onChange={set('psychologicalCheckupExpiry')} /></Field>
           <Field label="Karta kierowcy do"><Input type="date" value={d.driverCardExpiry} onChange={set('driverCardExpiry')} /></Field>

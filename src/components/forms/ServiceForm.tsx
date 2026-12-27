@@ -2,8 +2,10 @@
 
 import type { ClientData, ServiceType } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, serviceType, toOptions, today } from '@/lib/labels';
-import { formatCurrency } from '@/lib/date-utils';
+import { api } from '@/lib/api';
+import { today } from '@/lib/dates';
+import { formatCurrency } from '@/lib/finance';
+import { serviceType, toOptions } from '@/lib/labels';
 import { Field, FormError, FormSection, Input, Modal, Select } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';

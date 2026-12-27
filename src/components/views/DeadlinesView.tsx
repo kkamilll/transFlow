@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { CalendarCheck } from 'lucide-react';
 import type { DeadlineItem } from '@/types/fleet';
 import type { ModalState } from '../types';
+import { matches } from '@/lib/text';
 import { deadlineStatus, lookup } from '@/lib/labels';
 import { Badge, Button, DataTable, EmptyState, PageHeader, SearchInput, Segmented, Toolbar, type Column } from '../ui';
 import { Expiry } from '../Expiry';
@@ -22,11 +23,12 @@ export function DeadlinesView({ deadlines, open }: { deadlines: DeadlineItem[]; 
 
   const rows = deadlines
     .filter((d) => (filter === 'all' ? true : filter === 'urgent' ? d.status !== 'valid' : d.targetType === filter))
-    .filter((d) => `${d.title} ${d.targetName}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((d) => matches(q, d.title, d.targetName));
 
   const columns: Column<DeadlineItem>[] = [
     {
       header: 'Dokument',
+      sort: (d) => d.title,
       cell: (d) => (
         <div>
           <div className="text-sm font-medium text-slate-900">{d.title}</div>
@@ -34,7 +36,7 @@ export function DeadlinesView({ deadlines, open }: { deadlines: DeadlineItem[]; 
         </div>
       ),
     },
-    { header: 'Ważne do', cell: (d) => <Expiry date={d.expiryDate} /> },
+    { header: 'Ważne do', sort: (d) => d.expiryDate, cell: (d) => <Expiry date={d.expiryDate} /> },
     { header: 'Status', cell: (d) => <Badge tone={lookup(deadlineStatus, d.status).tone}>{lookup(deadlineStatus, d.status).label}</Badge> },
   ];
 

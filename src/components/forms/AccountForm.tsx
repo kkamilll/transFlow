@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { KeyRound, ShieldCheck, ShieldOff } from 'lucide-react';
 import type { ClientData } from '@/types/fleet';
-import { api } from '@/lib/labels';
+import { api } from '@/lib/api';
 import { toast } from '../Toaster';
 import { Badge, Button, Field, FormError, Input, Modal } from '../ui';
 import { useForm } from './useForm';
@@ -22,7 +22,7 @@ export function AccountForm({ data, onClose, onSaved }: { data: ClientData; onCl
   const changePassword = pw.submit(
     async (v) => {
       await api('/api/account', 'POST', { action: 'password', current: v.current, password: v.password });
-      toast('Hasło zmienione — inne urządzenia zostały wylogowane');
+      toast('Hasło zmienione, inne urządzenia zostały wylogowane');
       pw.setValues({ current: '', password: '', repeat: '' });
     },
     (v) => {

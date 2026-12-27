@@ -2,23 +2,24 @@
 
 import type { DeadlineItem } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, daysLabel, isoDate } from '@/lib/labels';
-import { formatDate } from '@/lib/date-utils';
+import { api } from '@/lib/api';
+import { addYears, formatDate, today } from '@/lib/dates';
+import { validityYears } from '@/lib/deadlines';
+import { daysLabel } from '@/lib/text';
 import { Field, FormError, FormSection, Input, Modal } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
 
-/** New expiry = one year after the later of today and the current expiry. */
-function nextExpiry(current: string) {
-  const base = new Date(Math.max(Date.now(), new Date(current).getTime() || 0));
-  base.setFullYear(base.getFullYear() + 1);
-  return isoDate(base);
+/** Suggested expiry: the usual validity counted from the later of today and the current expiry. */
+function nextExpiry(item: DeadlineItem) {
+  const from = item.expiryDate > today() ? item.expiryDate : today();
+  return addYears(from, validityYears[item.deadlineType] ?? 1);
 }
 
 export function RenewForm({ item, onClose, onSaved }: FormProps & { item: DeadlineItem }) {
   const isPolicy = ['oc', 'ac'].includes(item.deadlineType);
   const { values, set, submit, error, saving } = useForm({
-    newExpiryDate: nextExpiry(item.expiryDate),
+    newExpiryDate: nextExpiry(item),
     policyNumber: '',
     insurer: '',
     cost: '' as number | '',
@@ -54,7 +55,7 @@ export function RenewForm({ item, onClose, onSaved }: FormProps & { item: Deadli
         <FormError message={error} />
         <FormSection>
           <Field label="Nowa data ważności *"><Input type="date" value={values.newExpiryDate} onChange={set('newExpiryDate')} /></Field>
-          {item.targetType === 'vehicle' && (
+          {item.targetType !== 'driver' && (
             <Field label="Koszt netto (opcjonalnie)"><Input type="number" min={0} step="0.01" value={values.cost} onChange={set('cost')} /></Field>
           )}
           {isPolicy && (

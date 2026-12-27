@@ -28,7 +28,8 @@ export function RouteMap(props: RouteMapProps & { height?: string }) {
         <Inner {...props} className={props.height ?? 'h-80 sm:h-96'} />
       )}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 px-5 py-2.5 text-xs text-slate-500">
-        <span className="flex items-center gap-2"><span className="h-1 w-5 rounded bg-series-1" />W trasie</span>
+        <span className="flex items-center gap-2"><span className="h-1 w-5 rounded bg-brand-500" />Przejechane (szacunek)</span>
+        <span className="flex items-center gap-2"><span className="h-1 w-5 rounded bg-series-1" />Do celu</span>
         <span className="flex items-center gap-2"><span className="h-1 w-5 rounded bg-slate-500" />Zaplanowane</span>
         <span className="flex items-center gap-2"><span className="h-0 w-5 border-t-2 border-dashed border-slate-400" />Bez trasy drogowej</span>
         <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full border-2 border-slate-700 bg-surface" />Załadunek</span>

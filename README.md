@@ -1,72 +1,92 @@
 # TransLogix
 
-System TMS dla małej i średniej firmy transportowej. Flota, kierowcy, zlecenia, klienci, koszty, faktury i terminy w jednym panelu, na komputerze i telefonie.
+[![CI](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml)
+
+System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy, terminy, koszty i faktury w jednym miejscu.
+
+**[Demo](https://kkamilll.github.io/TransFlow/)**: działa w całości w przeglądarce, dane zostają na Twoim urządzeniu.
+
+![Pulpit TransLogix](docs/screenshot.png)
 
 ## Funkcje
 
-- **Pulpit:** wskaźniki, mapa tras, przychody i koszty
-- **Flota:** karty pojazdów i naczep, zdjęcia, dokumenty, historia serwisu, wynik finansowy pojazdu
-- **Zlecenia:** automatyczna numeracja, trasa drogowa (km, czas, zł/km), statusy, eksport CSV
-- **Terminy:** przeglądy, polisy OC/AC/OCPD, tachograf, badania i uprawnienia kierowców, widok listy i kalendarza
-- **Finanse:** koszty paliwa i opłat, spalanie, marża zlecenia, faktury VAT do druku i PDF, płatności
-- **Klienci:** baza kontrahentów z obrotami i należnościami
-- **Role:** właściciel, dyspozytor, kierowca; kierowca ma panel na telefon (statusy, zdjęcie CMR, zgłaszanie usterek)
-- **Konto:** logowanie dwuetapowe (kod z aplikacji w telefonie), zmiana własnego hasła
-- **Automatyzacje:** codzienne przypomnienia e-mail, codzienna kopia zapasowa i jej pobieranie, integracja GPS (`POST /api/gps`)
-- **PWA:** instalacja na telefonie, tryb jasny i ciemny, wyszukiwarka globalna (Ctrl+K)
+- **Zlecenia:** automatyczna numeracja, trasa drogowa z kilometrami i stawką za km, ostrzeżenie o zajętym pojeździe lub kierowcy, marża, eksport CSV
+- **Mapa:** trasy zleceń, przejechany odcinek, pozycje pojazdów z GPS
+- **Flota i kierowcy:** karty pojazdów i naczep, dokumenty, serwis, spalanie, wynik finansowy pojazdu
+- **Terminy:** przeglądy, polisy, tachograf, badania i uprawnienia, w liście i kalendarzu
+- **Faktury:** VAT do druku i PDF, płatności, należności po terminie
+- **Role:** właściciel, dyspozytor oraz kierowca z panelem na telefon (statusy, zdjęcie CMR, zgłaszanie usterek)
 
-## Uruchomienie lokalne
+## Uruchomienie
 
-Wymagany Node.js 20+.
+Wymaga Node.js 22 lub nowszego.
 
 ```bash
 npm install
-npm run dev
+npm run setup    # tworzy .env i pokazuje hasło konta admin
+npm run dev      # http://localhost:3000
 ```
 
-Otwórz http://localhost:3000 i zaloguj się jako `admin` / `admin` (albo hasłem z `.env`, jeśli go masz). Tryb deweloperski startuje z danymi demonstracyjnymi i jest dostępny tylko z tego komputera; do testów z telefonu w tej samej sieci użyj `npm run dev:lan`.
+| Komenda | Opis |
+| --- | --- |
+| `npm run build` i `npm start` | Wersja produkcyjna z serwerem |
+| `npm run dev:pages` | Podgląd wersji przeglądarkowej |
+| `npm run build:pages` | Wersja przeglądarkowa jako pliki statyczne w `out/` |
+| `npm test` | Testy |
+| `npm run lint`, `npm run typecheck` | Kontrola kodu i typów |
 
-Wersja produkcyjna na własnym komputerze:
+## Konfiguracja
+
+Dotyczy tylko wersji serwerowej. Pełna lista (e-mail, GPS, mapy, kopie): [`.env.example`](.env.example).
+
+| Zmienna | Opis |
+| --- | --- |
+| `APP_PASSWORD` | Hasło konta `admin`, min. 10 znaków |
+| `SESSION_SECRET` | Klucz sesji, min. 32 znaki |
+| `DOMAIN` | Domena, dla której Caddy pobierze certyfikat |
+| `DATA_DIR` | Katalog bazy, plików i kopii, domyślnie `data` |
+
+## Hosting
+
+| | GitHub Pages | Serwer |
+| --- | --- | --- |
+| Dane | w przeglądarce, na jednym urządzeniu | wspólne, w katalogu `data/` |
+| Konta i hasła | brak, role tylko do podglądu | tak, z logowaniem dwuetapowym |
+| E-maile, GPS, kopie automatyczne | brak | tak |
+
+**GitHub Pages:** w repozytorium ustaw Settings → Pages → Source: **GitHub Actions**. Każdy push na `main` publikuje nową wersję.
+
+**Serwer** (VPS z Dockerem i domeną, porty 80 i 443):
 
 ```bash
-npm run setup     # tworzy .env z losowym hasłem admina i kluczem sesji (pokazuje hasło)
-npm run build
-npm start         # http://localhost:3000
-```
-
-Dane trzymane są w katalogu `data/` (baza, wgrane pliki, kopie zapasowe).
-
-## Wdrożenie na serwer
-
-Potrzebujesz serwera VPS z Dockerem, otwartymi portami 80 i 443 oraz domeny wskazującej na serwer.
-
-```bash
-git clone https://github.com/kkamilll/TransFlow.git && cd TransFlow
-cp .env.example .env
-nano .env                   # DOMAIN, APP_PASSWORD (min. 10 znaków), SESSION_SECRET (min. 32 znaki)
+cp .env.example .env    # uzupełnij DOMAIN, APP_PASSWORD i SESSION_SECRET
 docker compose up -d --build
 ```
 
-Caddy sam pobiera i odnawia certyfikat HTTPS. Hasło konta `admin` jest w `APP_PASSWORD`, a kolejne konta dodasz w **Ustawienia → Konta**.
+Caddy sam pobiera certyfikat HTTPS. Potrzebny jest trwały dysk, więc hosting serverless (np. Vercel) nie wystarczy.
 
-| Zadanie | Polecenie |
-|---|---|
-| Aktualizacja | `git pull && docker compose up -d --build` |
-| Logi | `docker compose logs -f app` |
-| Kopia danych poza serwer | `docker compose cp app:/app/data ./kopia-$(date +%F)` |
-| Przywrócenie kopii | `docker compose stop app`, skopiuj plik na `/app/data/translogix_db.json`, `docker compose start app` |
-
-Wszystkie opcje (SMTP, GPS, mapy, kopie) opisuje [`.env.example`](.env.example). Hosting serverless (np. Vercel) nie jest obsługiwany, bo aplikacja potrzebuje trwałego dysku.
+**Przeniesienie danych z przeglądarki na serwer:** Ustawienia → Pobierz kopię, a na serwerze Ustawienia → Wczytaj kopię. Zdjęcia i dokumenty trzeba dodać ponownie.
 
 ## Bezpieczeństwo
 
-- Osobne konta z rolami, hasła haszowane scryptem, opcjonalne logowanie dwuetapowe (TOTP)
-- Podpisana sesja (HttpOnly, Secure przy HTTPS), unieważniana po zmianie hasła lub uprawnień
-- Limit prób logowania, ochrona CSRF, walidacja wszystkich danych po stronie serwera
-- Typ wgrywanych plików sprawdzany po zawartości
-- Nagłówki CSP, HSTS i X-Frame-Options
-- W produkcji aplikacja nie wystartuje bez silnego hasła i klucza sesji
+Dotyczy wersji serwerowej: hasła haszowane scryptem, opcjonalny kod z aplikacji (TOTP), limit prób logowania, sesje unieważniane po zmianie hasła, ochrona CSRF, nagłówki CSP i HSTS, sprawdzanie uprawnień i danych przy każdym żądaniu, kontrola zawartości wgrywanych plików. Wersja na GitHub Pages nie ma logowania, więc nie zostawiaj w niej danych na cudzym komputerze.
 
-## Technologie
+## Budowa
 
-Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Zod · Leaflet · Docker + Caddy
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Zod, Leaflet.
+
+```
+src/app/          strony i API (pliki *.server.ts tylko w wersji serwerowej)
+src/components/   widoki, formularze, mapa
+src/lib/core/     reguły biznesowe wspólne dla obu wersji
+src/lib/local/    zapis w przeglądarce
+src/lib/server/   baza, logowanie, e-maile, kopie
+deploy/           konfiguracja Caddy (HTTPS)
+tests/            testy reguł, wersji przeglądarkowej i API
+```
+
+Plany rozwoju: [TODO.md](TODO.md).
+
+## Autor i licencja
+
+[Kamil](https://github.com/kkamilll). Licencja [MIT](LICENSE).

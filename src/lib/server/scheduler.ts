@@ -2,17 +2,18 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_DIR, DB_FILE, getDatabase, mutate } from './db';
 import { mailEnabled } from './mailer';
-import { localDate, sendDigest } from './reminders';
+import { today as todayIso } from '../dates';
+import { sendDigest } from './reminders';
 
-export const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const BACKUP_FILE = /^translogix_\d{4}-\d{2}-\d{2}\.json$/;
 const keep = () => Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
 
-/** Daily copy of the database file; keeps the newest BACKUP_KEEP copies. */
-export async function backupNow() {
+/** Copy of the database file. Daily copies are rotated (BACKUP_KEEP); labelled ones stay until deleted by hand. */
+export async function backupNow(label?: string) {
   await getDatabase(); // waits for pending writes, creates the file if missing
   await fs.mkdir(BACKUP_DIR, { recursive: true });
-  const name = `translogix_${localDate()}.json`;
+  const name = label ? `translogix_${label}_${Date.now()}.json` : `translogix_${todayIso()}.json`;
   await fs.copyFile(DB_FILE, path.join(BACKUP_DIR, name));
   const old = (await fs.readdir(BACKUP_DIR)).filter((f) => BACKUP_FILE.test(f)).sort().reverse().slice(keep());
   await Promise.all(old.map((f) => fs.unlink(path.join(BACKUP_DIR, f)).catch(() => {})));
@@ -20,7 +21,7 @@ export async function backupNow() {
 }
 
 async function tick() {
-  const today = localDate();
+  const today = todayIso();
   const db = await getDatabase();
 
   if (process.env.BACKUP !== 'off' && db.meta.lastBackup !== today) {

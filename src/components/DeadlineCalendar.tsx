@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { DeadlineItem, DeadlineStatus } from '@/types/fleet';
-import { formatDate } from '@/lib/date-utils';
-import { daysLabel, isoDate } from '@/lib/labels';
+import { formatDate, isoDate } from '@/lib/dates';
+import { daysLabel } from '@/lib/text';
 import { Button, Card, cn } from './ui';
 
 const WEEKDAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];

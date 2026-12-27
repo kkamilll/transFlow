@@ -4,13 +4,17 @@ import { useRef, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Play, Sun, Truck } from 'lucide-react';
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { ModalState } from '../types';
-import { extractAllDeadlines, formatDate } from '@/lib/date-utils';
+import { api } from '@/lib/api';
+import { formatDate } from '@/lib/dates';
+import { extractAllDeadlines } from '@/lib/deadlines';
 import { formatDuration } from '@/lib/finance';
-import { api, daysLabel, deadlineStatus, lookup, orderStatus } from '@/lib/labels';
+import { deadlineStatus, lookup, orderStatus } from '@/lib/labels';
+import { daysLabel } from '@/lib/text';
+import { LOCAL_MODE } from '@/lib/runtime';
 import { toggleTheme, useIsDark } from '@/lib/theme';
 import { Documents, uploadFile } from '../Attachments';
 import { toast } from '../Toaster';
-import { Badge, Button, Card, CardHeader, EmptyState } from '../ui';
+import { Badge, Button, Card, CardHeader, EmptyState, Plate } from '../ui';
 
 const city = (p: string) => p.split(',')[0];
 const mapsUrl = (place: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
@@ -82,7 +86,7 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
         </div>
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-400">Pojazd</dt>
-          <dd className="font-mono text-slate-800">{vehicle?.registration ?? '—'}</dd>
+          <dd><Plate>{vehicle?.registration}</Plate></dd>
         </div>
         {order.notes && (
           <div className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{order.notes}</div>
@@ -95,7 +99,7 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
         <a href={mapsUrl(target)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">
           <Navigation className="h-4 w-4" /> Nawiguj
         </a>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" multiple hidden onChange={(e) => addCmr(e.target.files)} />
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden onChange={(e) => addCmr(e.target.files)} />
         <Button variant="secondary" className="h-11" icon={busy ? Loader2 : Camera} disabled={busy} onClick={() => input.current?.click()}>
           Zdjęcie CMR
         </Button>
@@ -109,7 +113,7 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
             className="col-span-2 h-12"
             icon={CheckCircle2}
             disabled={busy}
-            onClick={() => confirm('Potwierdzasz dostarczenie ładunku?') && progress({ status: 'delivered' }, 'Dostarczono — dziękujemy!')}
+            onClick={() => confirm('Potwierdzasz dostarczenie ładunku?') && progress({ status: 'delivered' }, 'Dostarczono, dziękujemy!')}
           >
             Dostarczono
           </Button>
@@ -137,8 +141,8 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
         </div>
         <div className="flex gap-1">
           <button onClick={toggleTheme} aria-label="Zmień motyw" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10">{dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}</button>
-          <button onClick={() => open({ kind: 'account' })} aria-label="Moje konto" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><UserCog className="h-5 w-5" /></button>
-          <button onClick={onLogout} aria-label="Wyloguj" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><LogOut className="h-5 w-5" /></button>
+          {!LOCAL_MODE && <button onClick={() => open({ kind: 'account' })} aria-label="Moje konto" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><UserCog className="h-5 w-5" /></button>}
+          {!LOCAL_MODE && <button onClick={onLogout} aria-label="Wyloguj" className="flex h-10 w-10 items-center justify-center rounded-lg text-side-300 hover:bg-white/10"><LogOut className="h-5 w-5" /></button>}
         </div>
       </header>
 

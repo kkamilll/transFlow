@@ -3,6 +3,7 @@ import type {
   DeadlineStatus,
   Role,
   DriverStatus,
+  FuelType,
   OrderStatus,
   ServiceType,
   TrailerStatus,
@@ -66,6 +67,8 @@ export const trailerType: Record<TrailerType, string> = {
   container: 'Podkontenerowa',
 };
 
+export const fuelType: Record<FuelType, string> = { diesel: 'Olej napędowy', lng: 'LNG', electric: 'Elektryczny' };
+
 export const serviceType: Record<ServiceType, string> = {
   inspection: 'Przegląd',
   oil_filters: 'Olej i filtry',
@@ -98,41 +101,4 @@ export function toOptions<K extends string>(map: Record<K, string | { label: str
     const v = map[value];
     return { value, label: typeof v === 'string' ? v : v.label };
   });
-}
-
-export function daysLabel(days: number): string {
-  if (days >= 9999) return '—';
-  if (days < 0) return `${Math.abs(days)} dni po terminie`;
-  if (days === 0) return 'dziś';
-  return `za ${days} dni`;
-}
-
-/** YYYY-MM-DD in local time (toISOString would shift the day around midnight). */
-export const isoDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-export const today = () => isoDate(new Date());
-
-export const inYear = () => {
-  const d = new Date();
-  d.setFullYear(d.getFullYear() + 1);
-  return isoDate(d);
-};
-
-/** JSON fetch helper: throws a readable error, sends the user to /login when the session expired. */
-export async function api<T = unknown>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET', body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method,
-    cache: 'no-store',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/api/auth/')) {
-    // full reload on purpose: clears client state after the session expired
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = '/login';
-  }
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Nie udało się zapisać zmian');
-  return json as T;
 }

@@ -2,8 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { MonthPoint } from '@/lib/finance';
-import { compactPln, EUR_RATE } from '@/lib/finance';
-import { formatCurrency } from '@/lib/date-utils';
+import { compactPln, EUR_RATE, formatCurrency } from '@/lib/finance';
 
 const H = 220;
 const PAD = { top: 12, right: 8, bottom: 26, left: 52 };
@@ -96,7 +95,7 @@ export function FinanceChart({ data, showEurNote }: { data: MonthPoint[]; showEu
             className="pointer-events-none absolute top-2 z-10 w-48 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs shadow-lg"
             style={{ left: Math.min(width - 200, Math.max(8, PAD.left + hover * groupW + groupW / 2 - 96)) }}
           >
-            <div className="mb-1 font-semibold capitalize text-slate-900">{new Date(`${h.key}-01`).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
+            <div className="mb-1 font-semibold capitalize text-slate-900">{new Date(`${h.key}-01T12:00`).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</div>
             <div className="flex justify-between gap-3 text-slate-600"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-series-1" />Przychód</span><span className="tabular-nums text-slate-900">{formatCurrency(h.revenue)}</span></div>
             <div className="flex justify-between gap-3 text-slate-600"><span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-series-2" />Koszty</span><span className="tabular-nums text-slate-900">{formatCurrency(h.cost)}</span></div>
             <div className="mt-1 flex justify-between gap-3 border-t border-slate-100 pt-1 text-slate-600"><span>Wynik</span><span className="font-semibold tabular-nums text-slate-900">{formatCurrency(h.revenue - h.cost)}</span></div>

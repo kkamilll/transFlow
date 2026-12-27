@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Container, FileText, Receipt, Search, Truck, User } from 'lucide-react';
+import { formatMoney } from '@/lib/finance';
+import { invoiceUrl } from '@/lib/runtime';
+import { matches } from '@/lib/text';
 import type { ClientData } from '@/types/fleet';
 import type { ModalState } from './types';
 import { cn } from './ui';
@@ -16,8 +19,6 @@ interface Hit {
   href?: string;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l');
-
 /** Command-palette style search (Ctrl/⌘ + K). */
 export function GlobalSearch({ data, open, onClose }: { data: ClientData; open: (m: ModalState) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
@@ -27,9 +28,8 @@ export function GlobalSearch({ data, open, onClose }: { data: ClientData; open: 
   useEffect(() => input.current?.focus(), []);
 
   const hits = useMemo<Hit[]>(() => {
-    const t = norm(q.trim());
-    if (!t) return [];
-    const m = (...f: (string | undefined)[]) => f.some((x) => x && norm(x).includes(t));
+    if (!q.trim()) return [];
+    const m = (...f: (string | undefined)[]) => matches(q.trim(), ...f);
     return [
       ...data.vehicles.filter((v) => m(v.registration, v.brand, v.model, v.vin)).map((v) => ({
         key: v.id, group: 'Pojazdy', icon: Truck, title: v.registration, subtitle: `${v.brand} ${v.model}`, modal: { kind: 'vehicleDetail', item: v } as ModalState,
@@ -47,7 +47,7 @@ export function GlobalSearch({ data, open, onClose }: { data: ClientData; open: 
         key: c.id, group: 'Klienci', icon: Building2, title: c.name, subtitle: [c.nip, c.address].filter(Boolean).join(' · '), modal: { kind: 'client', item: c } as ModalState,
       })),
       ...data.invoices.filter((i) => m(i.number, i.buyer.name, i.buyer.nip)).map((i) => ({
-        key: i.id, group: 'Faktury', icon: Receipt, title: i.number, subtitle: `${i.buyer.name} · ${i.totalGross.toLocaleString('pl-PL')} ${i.currency}`, href: `/invoice/${encodeURIComponent(i.id)}`,
+        key: i.id, group: 'Faktury', icon: Receipt, title: i.number, subtitle: `${i.buyer.name} · ${formatMoney(i.totalGross, i.currency)}`, href: invoiceUrl(i.id),
       })),
     ].slice(0, 30);
   }, [q, data]);

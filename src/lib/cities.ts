@@ -1,4 +1,5 @@
 import type { LatLng } from '@/types/fleet';
+import { fold } from './text';
 
 /** Built-in coordinates for common PL/EU logistics hubs — resolved locally, no external request. */
 const CITIES: Record<string, LatLng> = {
@@ -29,15 +30,8 @@ const CITIES: Record<string, LatLng> = {
   londyn: [51.5072, -0.1276], london: [51.5072, -0.1276], zurych: [47.3769, 8.5417], zurich: [47.3769, 8.5417],
 };
 
-export const normalizePlace = (place: string) =>
-  place
-    .split(',')[0]
-    .toLowerCase()
-    .replace(/ł/g, 'l')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\d{2}-\d{3}/g, '')
-    .trim();
+/** "60-001 Poznań, Polska" → "poznan" */
+export const normalizePlace = (place: string) => fold(place.split(',')[0]).replace(/\d{2}-\d{3}/g, '').trim();
 
 export function lookupCity(place: string | undefined): LatLng | null {
   if (!place) return null;

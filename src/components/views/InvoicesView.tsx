@@ -5,15 +5,16 @@ import { CheckCircle2, Download, ExternalLink, Plus, Receipt, Trash2, Undo2 } fr
 import type { Invoice } from '@/types/fleet';
 import type { ViewProps } from '../types';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate } from '@/lib/date-utils';
+import { api } from '@/lib/api';
+import { formatDate, today } from '@/lib/dates';
+import { formatMoney as money } from '@/lib/finance';
+import { invoiceUrl } from '@/lib/runtime';
+import { matches } from '@/lib/text';
 import { isOverdue } from '@/lib/invoice-math';
-import { api, today } from '@/lib/labels';
 import { toast } from '../Toaster';
-import { Badge, Button, Card, DataTable, EmptyState, PageHeader, SearchInput, Segmented, Toolbar, type Column } from '../ui';
+import { Badge, Button, DataTable, EmptyState, PageHeader, SearchInput, Segmented, Stats, Toolbar, type Column } from '../ui';
 
 type Filter = 'unpaid' | 'overdue' | 'all';
-
-const money = (n: number, cur: string) => `${n.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur === 'EUR' ? '€' : 'zł'}`;
 
 export function InvoicesView({ data, open, remove, onChanged }: ViewProps & { onChanged: () => void }) {
   const [q, setQ] = useState('');
@@ -31,14 +32,12 @@ export function InvoicesView({ data, open, remove, onChanged }: ViewProps & { on
   };
   const month = now.slice(0, 7);
 
-  const rows = (filter === 'unpaid' ? unpaid : filter === 'overdue' ? overdue : invoices).filter((i) =>
-    `${i.number} ${i.buyer.name} ${i.buyer.nip}`.toLowerCase().includes(q.toLowerCase()),
-  );
+  const rows = (filter === 'unpaid' ? unpaid : filter === 'overdue' ? overdue : invoices).filter((i) => matches(q, i.number, i.buyer.name, i.buyer.nip));
 
   const setPaid = async (i: Invoice, paid: boolean) => {
     try {
       await api('/api/invoices', 'PUT', { id: i.id, paidAt: paid ? today() : '' });
-      toast(paid ? `${i.number} — opłacona` : `${i.number} — cofnięto płatność`);
+      toast(paid ? `${i.number} opłacona` : `${i.number}: cofnięto płatność`);
       onChanged();
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -51,17 +50,18 @@ export function InvoicesView({ data, open, remove, onChanged }: ViewProps & { on
   const columns: Column<Invoice>[] = [
     {
       header: 'Faktura',
+      sort: (i) => i.number,
       cell: (i) => (
         <div className="min-w-0">
-          <div className="font-mono text-sm font-medium text-slate-900">{i.number}</div>
+          <div className="text-sm font-medium tabular-nums text-slate-900">{i.number}</div>
           <div className="truncate text-xs text-slate-500">{i.buyer.name}</div>
         </div>
       ),
     },
-    { header: 'Wystawiona', cell: (i) => <span className="tabular-nums text-slate-700">{formatDate(i.issueDate)}</span>, hideOnMobile: true },
-    { header: 'Termin', cell: (i) => <span className="tabular-nums text-slate-700">{formatDate(i.dueDate)}</span> },
+    { header: 'Wystawiona', sort: (i) => i.issueDate, cell: (i) => <span className="tabular-nums text-slate-700">{formatDate(i.issueDate)}</span>, hideOnMobile: true },
+    { header: 'Termin', sort: (i) => i.dueDate, cell: (i) => <span className="tabular-nums text-slate-700">{formatDate(i.dueDate)}</span> },
     { header: 'Status', cell: status },
-    { header: 'Brutto', className: 'text-right', cell: (i) => <span className="font-semibold tabular-nums text-slate-900">{money(i.totalGross, i.currency)}</span> },
+    { header: 'Brutto', sort: (i) => i.totalGross, className: 'text-right', cell: (i) => <span className="font-semibold tabular-nums text-slate-900">{money(i.totalGross, i.currency)}</span> },
   ];
 
   return (
@@ -96,20 +96,13 @@ export function InvoicesView({ data, open, remove, onChanged }: ViewProps & { on
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <Card className="p-4 sm:p-5">
-          <div className="text-xs text-slate-500 sm:text-sm">Do zapłaty ({unpaid.length})</div>
-          <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 sm:text-2xl">{both(unpaid)}</div>
-        </Card>
-        <Card className={overdue.length ? 'border-rose-200 p-4 sm:p-5' : 'p-4 sm:p-5'}>
-          <div className="text-xs text-slate-500 sm:text-sm">Po terminie ({overdue.length})</div>
-          <div className={`mt-1 text-lg font-semibold tabular-nums sm:text-2xl ${overdue.length ? 'text-rose-600' : 'text-slate-900'}`}>{both(overdue)}</div>
-        </Card>
-        <Card className="col-span-2 p-4 sm:p-5 lg:col-span-1">
-          <div className="text-xs text-slate-500 sm:text-sm">Wystawione w tym miesiącu</div>
-          <div className="mt-1 text-lg font-semibold tabular-nums text-slate-900 sm:text-2xl">{both(invoices.filter((i) => i.issueDate.startsWith(month)))}</div>
-        </Card>
-      </div>
+      <Stats
+        items={[
+          { label: `Do zapłaty (${unpaid.length})`, value: both(unpaid) },
+          { label: `Po terminie (${overdue.length})`, value: both(overdue), alert: overdue.length > 0 },
+          { label: 'Wystawione w tym miesiącu', value: both(invoices.filter((i) => i.issueDate.startsWith(month))) },
+        ]}
+      />
 
       <Toolbar>
         <Segmented
@@ -127,10 +120,10 @@ export function InvoicesView({ data, open, remove, onChanged }: ViewProps & { on
       <DataTable
         rows={rows}
         columns={columns}
-        onRowClick={(i) => window.open(`/invoice/${encodeURIComponent(i.id)}`, '_blank', 'noopener')}
+        onRowClick={(i) => window.open(invoiceUrl(i.id), '_blank', 'noopener')}
         actions={(i) => (
           <>
-            <Button variant="ghost" size="icon" title="Podgląd / PDF" aria-label="Podgląd / PDF" onClick={() => window.open(`/invoice/${encodeURIComponent(i.id)}`, '_blank', 'noopener')}>
+            <Button variant="ghost" size="icon" title="Podgląd / PDF" aria-label="Podgląd / PDF" onClick={() => window.open(invoiceUrl(i.id), '_blank', 'noopener')}>
               <ExternalLink className="h-4 w-4" />
             </Button>
             {i.paidAt ? (

@@ -1,13 +1,32 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- files are served by our own authenticated API; next/image optimisation isn't needed */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Camera, FileText, Image as ImageIcon, Loader2, Paperclip, Trash2, Truck, User, X } from 'lucide-react';
 import type { Attachment } from '@/types/fleet';
+import { resolveFileUrl, uploadBlob } from '@/lib/api';
 import { Button, cn } from './ui';
 import { toast } from './Toaster';
 
-export const fileUrl = (file: string) => `/api/files/${encodeURIComponent(file)}`;
+/** Address of a stored file; null while loading, '' when the file is missing. */
+function useFileUrl(file?: string) {
+  const [state, setState] = useState<{ file?: string; url: string | null }>({ url: null });
+  useEffect(() => {
+    if (!file) return;
+    let current = true;
+    resolveFileUrl(file).then((url) => current && setState({ file, url }), () => current && setState({ file, url: '' }));
+    return () => {
+      current = false;
+    };
+  }, [file]);
+  return state.file === file ? state.url : null;
+}
+
+export function FileLink({ file, className, children }: { file: string; className?: string; children: React.ReactNode }) {
+  const url = useFileUrl(file);
+  if (url === '') return <span className={className} title="Pliku nie ma na tym urządzeniu">{children} (brak pliku)</span>;
+  return <a href={url ?? undefined} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
+}
 
 /** Downscale large photos in the browser before upload (max 1600 px, JPEG). */
 async function shrinkImage(file: File): Promise<Blob> {
@@ -26,26 +45,22 @@ async function shrinkImage(file: File): Promise<Blob> {
 }
 
 export async function uploadFile(file: File): Promise<Attachment> {
-  const body = new FormData();
-  body.append('file', await shrinkImage(file), file.name);
-  const res = await fetch('/api/files', { method: 'POST', body });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || 'Nie udało się wysłać pliku');
-  return json as Attachment;
+  return uploadBlob(await shrinkImage(file), file.name);
 }
 
 /** Photo or placeholder icon. */
 export function Photo({ file, kind = 'vehicle', className }: { file?: string; kind?: 'vehicle' | 'person'; className?: string }) {
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState('');
+  const url = useFileUrl(file);
   const Icon = kind === 'person' ? User : Truck;
-  if (!file || broken) {
+  if (!url || broken === url) {
     return (
       <div className={cn('flex items-center justify-center bg-slate-100 text-slate-400', className)}>
         <Icon className="h-1/3 max-h-10 w-1/3 max-w-10" />
       </div>
     );
   }
-  return <img src={fileUrl(file)} alt="" loading="lazy" onError={() => setBroken(true)} className={cn('object-cover', className)} />;
+  return <img src={url} alt="" loading="lazy" onError={() => setBroken(url)} className={cn('object-cover', className)} />;
 }
 
 export function PhotoField({ value, onChange, kind }: { value?: string; onChange: (file: string) => void; kind?: 'vehicle' | 'person' }) {
@@ -71,7 +86,7 @@ export function PhotoField({ value, onChange, kind }: { value?: string; onChange
     <div className="flex items-center gap-4 sm:col-span-2">
       <Photo file={value} kind={kind} className={cn('h-20 w-28 shrink-0 rounded-lg', kind === 'person' && 'h-20 w-20 rounded-full')} />
       <div className="flex flex-wrap gap-2">
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files?.[0])} />
         <Button type="button" size="sm" variant="secondary" icon={busy ? Loader2 : Camera} disabled={busy} onClick={() => input.current?.click()}>
           {value ? 'Zmień zdjęcie' : 'Dodaj zdjęcie'}
         </Button>
@@ -115,9 +130,7 @@ export function Documents({ value = [], onChange }: { value?: Attachment[]; onCh
           {value.map((d) => (
             <li key={d.id} className="flex items-center gap-3 px-3 py-2">
               {d.mime === 'application/pdf' ? <FileText className="h-4 w-4 shrink-0 text-rose-500" /> : <ImageIcon className="h-4 w-4 shrink-0 text-sky-500" />}
-              <a href={fileUrl(d.file)} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-sm text-slate-800 hover:underline">
-                {d.name}
-              </a>
+              <FileLink file={d.file} className="min-w-0 flex-1 truncate text-sm text-slate-800 hover:underline">{d.name}</FileLink>
               <span className="shrink-0 text-xs text-slate-400">{sizeLabel(d.size)}</span>
               {onChange && (
                 <Button type="button" variant="danger" size="icon" aria-label={`Usuń ${d.name}`} onClick={() => onChange(value.filter((x) => x.id !== d.id))}>

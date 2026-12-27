@@ -5,10 +5,11 @@ import { Download, Fuel, Plus, Trash2 } from 'lucide-react';
 import type { CostCategory, CostRecord } from '@/types/fleet';
 import type { ViewProps } from '../types';
 import { downloadCsv } from '@/lib/csv';
-import { formatDate } from '@/lib/date-utils';
-import { formatPln, fuelConsumption } from '@/lib/finance';
-import { costCategory, today } from '@/lib/labels';
-import { Badge, Button, Card, CardHeader, DataTable, EmptyState, PageHeader, SearchInput, Segmented, Toolbar, type Column } from '../ui';
+import { formatDate, today } from '@/lib/dates';
+import { matches } from '@/lib/text';
+import { formatCurrency, fuelConsumption } from '@/lib/finance';
+import { costCategory } from '@/lib/labels';
+import { Badge, Button, Card, CardHeader, DataTable, EmptyState, PageHeader, Plate, SearchInput, Segmented, Stats, Toolbar, type Column } from '../ui';
 
 type Filter = CostCategory | 'all';
 
@@ -32,7 +33,7 @@ export function CostsView({ data, open, remove }: ViewProps) {
 
   const rows = costs
     .filter((c) => filter === 'all' || c.category === filter)
-    .filter((c) => `${reg(c.vehicleId)} ${c.description ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((c) => matches(q, reg(c.vehicleId), c.description))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const columns: Column<CostRecord>[] = [
@@ -41,7 +42,7 @@ export function CostsView({ data, open, remove }: ViewProps) {
       cell: (c) => (
         <div className="min-w-0">
           <div className="text-sm font-medium text-slate-900">
-            <span className="font-mono">{reg(c.vehicleId)}</span> · {costCategory[c.category] ?? c.category}
+            {costCategory[c.category] ?? c.category} · {reg(c.vehicleId)}
           </div>
           <div className="truncate text-xs text-slate-500">
             {[c.description, c.orderId && orders.find((o) => o.id === c.orderId)?.orderNumber].filter(Boolean).join(' · ') || '—'}
@@ -49,18 +50,11 @@ export function CostsView({ data, open, remove }: ViewProps) {
         </div>
       ),
     },
-    { header: 'Data', cell: (c) => <span className="tabular-nums text-slate-700">{formatDate(c.date)}</span> },
+    { header: 'Data', sort: (c) => c.date, cell: (c) => <span className="tabular-nums text-slate-700">{formatDate(c.date)}</span> },
     { header: 'Litry', cell: (c) => (c.liters ? <span className="tabular-nums">{c.liters.toLocaleString('pl-PL')} l</span> : <span className="text-slate-400">—</span>), hideOnMobile: true },
     { header: 'Licznik', cell: (c) => (c.mileage ? <span className="tabular-nums">{c.mileage.toLocaleString('pl-PL')} km</span> : <span className="text-slate-400">—</span>), hideOnMobile: true },
-    { header: 'Netto', className: 'text-right', cell: (c) => <span className="font-semibold tabular-nums text-slate-900">{formatPln(c.amount)}</span> },
+    { header: 'Netto', sort: (c) => c.amount, className: 'text-right', cell: (c) => <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(c.amount)}</span> },
   ];
-
-  const stat = (label: string, value: string) => (
-    <Card className="p-4 sm:p-5">
-      <div className="text-xs text-slate-500 sm:text-sm">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{value}</div>
-    </Card>
-  );
 
   return (
     <div className="animate-in">
@@ -92,12 +86,14 @@ export function CostsView({ data, open, remove }: ViewProps) {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {stat('Paliwo · ten miesiąc', formatPln(sum(thisMonth.filter((c) => c.category === 'fuel'))))}
-        {stat('Opłaty · ten miesiąc', formatPln(sum(thisMonth.filter((c) => c.category === 'toll'))))}
-        {stat('Inne · ten miesiąc', formatPln(sum(thisMonth.filter((c) => c.category === 'other'))))}
-        {stat('Razem · ten miesiąc', formatPln(sum(thisMonth)))}
-      </div>
+      <Stats
+        items={[
+          { label: 'Paliwo w tym miesiącu', value: formatCurrency(sum(thisMonth.filter((c) => c.category === 'fuel'))) },
+          { label: 'Opłaty drogowe', value: formatCurrency(sum(thisMonth.filter((c) => c.category === 'toll'))) },
+          { label: 'Inne', value: formatCurrency(sum(thisMonth.filter((c) => c.category === 'other'))) },
+          { label: 'Razem', value: formatCurrency(sum(thisMonth)) },
+        ]}
+      />
 
       <div className="grid gap-6 lg:grid-cols-3 lg:items-start">
         <div className="min-w-0 lg:col-span-2">
@@ -135,8 +131,8 @@ export function CostsView({ data, open, remove }: ViewProps) {
               {consumption.map(({ v, l100 }) => (
                 <li key={v.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <div className="font-mono text-sm font-medium text-slate-900">{v.registration}</div>
-                    <div className="truncate text-xs text-slate-500">{v.brand} {v.model}</div>
+                    <Plate>{v.registration}</Plate>
+                    <div className="mt-1 truncate text-xs text-slate-500">{v.brand} {v.model}</div>
                   </div>
                   <Badge tone={v.averageFuelConsumption && l100! > v.averageFuelConsumption * 1.1 ? 'red' : 'gray'}>
                     {l100!.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l/100 km

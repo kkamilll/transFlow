@@ -4,7 +4,7 @@ export type ModalState =
   | { kind: 'vehicle'; item?: Vehicle }
   | { kind: 'trailer'; item?: Trailer }
   | { kind: 'driver'; item?: Driver }
-  | { kind: 'order'; item?: TransportOrder }
+  | { kind: 'order'; item?: TransportOrder; copyOf?: TransportOrder }
   | { kind: 'vehicleDetail'; item: Vehicle }
   | { kind: 'service'; vehicleId?: string }
   | { kind: 'cost'; vehicleId?: string; orderId?: string }

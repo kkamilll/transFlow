@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Plus, Users } from 'lucide-react';
 import type { Driver } from '@/types/fleet';
 import type { ViewProps } from '../types';
+import { matches, plural } from '@/lib/text';
 import { driverStatus, lookup } from '@/lib/labels';
-import { Badge, Button, DataTable, EmptyState, PageHeader, RowActions, SearchInput, Toolbar, type Column } from '../ui';
+import { Badge, Button, DataTable, EmptyState, PageHeader, Plate, RowActions, SearchInput, Toolbar, type Column } from '../ui';
 import { Expiry } from '../Expiry';
 import { Photo } from '../Attachments';
 
@@ -16,6 +17,7 @@ export function DriversView({ data, open, remove }: ViewProps) {
   const columns: Column<Driver>[] = [
     {
       header: 'Kierowca',
+      sort: (d) => `${d.lastName} ${d.firstName}`,
       cell: (d) => (
         <div className="flex items-center gap-3">
           {d.photo ? (
@@ -37,21 +39,21 @@ export function DriversView({ data, open, remove }: ViewProps) {
       header: 'Pojazd',
       cell: (d) => {
         const v = vehicles.find((x) => x.assignedDriverId === d.id);
-        return <span className="font-mono text-xs text-slate-600">{v?.registration ?? '—'}</span>;
+        return <Plate>{v?.registration}</Plate>;
       },
     },
-    { header: 'Badania lekarskie', cell: (d) => <Expiry date={d.medicalCheckupExpiry} /> },
-    { header: 'Karta kierowcy', cell: (d) => <Expiry date={d.driverCardExpiry} /> },
-    { header: 'Kod 95', cell: (d) => <Expiry date={d.code95Expiry} /> },
+    { header: 'Badania lekarskie', sort: (d) => d.medicalCheckupExpiry || '9999', cell: (d) => <Expiry date={d.medicalCheckupExpiry} /> },
+    { header: 'Karta kierowcy', sort: (d) => d.driverCardExpiry || '9999', cell: (d) => <Expiry date={d.driverCardExpiry} /> },
+    { header: 'Kod 95', sort: (d) => d.code95Expiry || '9999', cell: (d) => <Expiry date={d.code95Expiry} /> },
   ];
 
-  const rows = drivers.filter((d) => `${d.firstName} ${d.lastName} ${d.phone}`.toLowerCase().includes(q.toLowerCase()));
+  const rows = drivers.filter((d) => matches(q, d.firstName, d.lastName, d.phone));
 
   return (
     <div className="animate-in">
       <PageHeader
         title="Kierowcy"
-        subtitle={`${drivers.length} osób w bazie`}
+        subtitle={`${plural(drivers.length, 'osoba', 'osoby', 'osób')} w bazie`}
         action={<Button icon={Plus} onClick={() => open({ kind: 'driver' })}>Dodaj kierowcę</Button>}
       />
       <Toolbar>

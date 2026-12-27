@@ -2,28 +2,29 @@
 
 import { useState } from 'react';
 import { Download, Plus, Wrench } from 'lucide-react';
+import { matches } from '@/lib/text';
 import { downloadCsv } from '@/lib/csv';
-import { today } from '@/lib/labels';
+import { formatDate, today } from '@/lib/dates';
+import { formatCurrency } from '@/lib/finance';
+import { serviceType } from '@/lib/labels';
 import type { ServiceRecord } from '@/types/fleet';
 import type { ViewProps } from '../types';
-import { formatCurrency, formatDate } from '@/lib/date-utils';
-import { serviceType } from '@/lib/labels';
-import { Badge, Button, Card, DataTable, EmptyState, PageHeader, SearchInput, Toolbar, type Column } from '../ui';
+import { Badge, Button, DataTable, EmptyState, PageHeader, SearchInput, Stats, Toolbar, type Column } from '../ui';
 import { Trash2 } from 'lucide-react';
 
 export function ServicesView({ data, open, remove }: ViewProps) {
   const [q, setQ] = useState('');
   const { services } = data;
 
-  const year = new Date().getFullYear();
-  const month = new Date().toISOString().slice(0, 7);
+  const year = today().slice(0, 4);
+  const month = today().slice(0, 7);
   const sum = (list: ServiceRecord[]) => list.reduce((s, x) => s + (x.costNetto || 0), 0);
-  const ytd = sum(services.filter((s) => s.date.startsWith(String(year))));
+  const ytd = sum(services.filter((s) => s.date.startsWith(year)));
   const mtd = sum(services.filter((s) => s.date.startsWith(month)));
 
   const rows = [...services]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .filter((s) => `${s.targetRegistration} ${s.description} ${s.workshopName}`.toLowerCase().includes(q.toLowerCase()));
+    .filter((s) => matches(q, s.targetRegistration, s.description, s.workshopName));
 
   const columns: Column<ServiceRecord>[] = [
     {
@@ -32,14 +33,14 @@ export function ServicesView({ data, open, remove }: ViewProps) {
         <div className="min-w-0">
           <div className="text-sm font-medium text-slate-900">{s.description}</div>
           <div className="text-xs text-slate-500">
-            <span className="font-mono">{s.targetRegistration}</span> · {s.workshopName}
+            {s.targetRegistration} · {s.workshopName}
           </div>
         </div>
       ),
     },
-    { header: 'Data', cell: (s) => <span className="tabular-nums text-slate-700">{formatDate(s.date)}</span> },
+    { header: 'Data', sort: (s) => s.date, cell: (s) => <span className="tabular-nums text-slate-700">{formatDate(s.date)}</span> },
     { header: 'Rodzaj', cell: (s) => <Badge>{(serviceType[s.serviceType] ?? s.serviceType)}</Badge> },
-    { header: 'Koszt netto', className: 'text-right', cell: (s) => <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(s.costNetto)}</span> },
+    { header: 'Koszt netto', sort: (s) => s.costNetto, className: 'text-right', cell: (s) => <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(s.costNetto)}</span> },
   ];
 
   return (
@@ -74,20 +75,13 @@ export function ServicesView({ data, open, remove }: ViewProps) {
         }
       />
 
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <Card className="p-4 sm:p-5">
-          <div className="text-xs text-slate-500 sm:text-sm">Ten miesiąc</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{formatCurrency(mtd)}</div>
-        </Card>
-        <Card className="p-4 sm:p-5">
-          <div className="text-xs text-slate-500 sm:text-sm">Rok {year}</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{formatCurrency(ytd)}</div>
-        </Card>
-        <Card className="col-span-2 p-4 sm:p-5 lg:col-span-1">
-          <div className="text-xs text-slate-500 sm:text-sm">Liczba wpisów</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-slate-900 sm:text-2xl">{services.length}</div>
-        </Card>
-      </div>
+      <Stats
+        items={[
+          { label: 'Ten miesiąc', value: formatCurrency(mtd) },
+          { label: `Rok ${year}`, value: formatCurrency(ytd) },
+          { label: 'Liczba wpisów', value: services.length },
+        ]}
+      />
 
       <Toolbar>
         <SearchInput value={q} onChange={setQ} placeholder="Szukaj: rejestracja, warsztat…" />

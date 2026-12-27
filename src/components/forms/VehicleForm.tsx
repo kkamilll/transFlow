@@ -2,7 +2,9 @@
 
 import type { ClientData, Vehicle } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api, inYear, toOptions, today, vehicleStatus, vehicleType } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { inYear, today } from '@/lib/dates';
+import { fuelType, toOptions, vehicleStatus, vehicleType } from '@/lib/labels';
 import { Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
@@ -26,6 +28,10 @@ const blank = (): Partial<Vehicle> => ({
   ocInsurer: '',
   ocExpiry: inYear(),
   ocCost: 0,
+  acNumber: '',
+  acInsurer: '',
+  acExpiry: '',
+  ocpdExpiry: '',
   tachographCalibrationExpiry: '',
   notes: '',
 });
@@ -69,6 +75,8 @@ export function VehicleForm({ vehicle, data, onClose, onSaved }: FormProps & { v
           <Field label="Model"><Input value={v.model} onChange={set('model')} placeholder="R 450" /></Field>
           <Field label="Rok produkcji"><Input type="number" value={v.year} onChange={set('year')} /></Field>
           <Field label="Przebieg (km)"><Input type="number" min={0} value={v.mileage} onChange={set('mileage')} /></Field>
+          <Field label="Paliwo"><Select value={v.fuelType} onChange={set('fuelType')} options={toOptions(fuelType)} /></Field>
+          <Field label="Norma spalania (l/100 km)"><Input type="number" min={0} step="0.1" value={v.averageFuelConsumption || ''} onChange={set('averageFuelConsumption')} /></Field>
           <Field label="VIN" className="sm:col-span-2"><Input value={v.vin} onChange={set('vin')} className="font-mono uppercase" /></Field>
         </FormSection>
 
@@ -83,8 +91,17 @@ export function VehicleForm({ vehicle, data, onClose, onSaved }: FormProps & { v
         <FormSection title="Terminy">
           <Field label="Przegląd ważny do"><Input type="date" value={v.inspectionExpiry} onChange={set('inspectionExpiry')} /></Field>
           <Field label="Tachograf ważny do"><Input type="date" value={v.tachographCalibrationExpiry ?? ''} onChange={set('tachographCalibrationExpiry')} /></Field>
-          <Field label="Polisa OC ważna do"><Input type="date" value={v.ocExpiry} onChange={set('ocExpiry')} /></Field>
+        </FormSection>
+
+        <FormSection title="Ubezpieczenia">
+          <Field label="OC ważne do"><Input type="date" value={v.ocExpiry} onChange={set('ocExpiry')} /></Field>
           <Field label="Ubezpieczyciel OC"><Input value={v.ocInsurer} onChange={set('ocInsurer')} placeholder="PZU" /></Field>
+          <Field label="Nr polisy OC"><Input value={v.ocNumber} onChange={set('ocNumber')} /></Field>
+          <Field label="Składka OC (zł)"><Input type="number" min={0} step="0.01" value={v.ocCost} onChange={set('ocCost')} /></Field>
+          <Field label="AC ważne do"><Input type="date" value={v.acExpiry ?? ''} onChange={set('acExpiry')} /></Field>
+          <Field label="Ubezpieczyciel AC"><Input value={v.acInsurer ?? ''} onChange={set('acInsurer')} /></Field>
+          <Field label="Nr polisy AC"><Input value={v.acNumber ?? ''} onChange={set('acNumber')} /></Field>
+          <Field label="OCPD ważne do"><Input type="date" value={v.ocpdExpiry ?? ''} onChange={set('ocpdExpiry')} /></Field>
         </FormSection>
 
         <FormSection title="Dokumenty">

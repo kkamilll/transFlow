@@ -2,7 +2,7 @@
 
 import type { Client } from '@/types/fleet';
 import type { FormProps } from '../types';
-import { api } from '@/lib/labels';
+import { api } from '@/lib/api';
 import { Field, FormError, FormSection, Input, Modal, Textarea } from '../ui';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';

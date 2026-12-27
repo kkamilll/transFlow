@@ -5,16 +5,17 @@ import { AlertTriangle, ArrowRight, CalendarCheck, CheckCircle2, FileText, Plus,
 import type { DeadlineItem, VehicleStatus } from '@/types/fleet';
 import type { ActiveTab } from '../Navbar';
 import type { ViewProps } from '../types';
-import { formatCurrency, formatDate } from '@/lib/date-utils';
-import { api, daysLabel, lookup, orderStatus, today, vehicleStatus } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { formatDate, today } from '@/lib/dates';
+import { formatCurrency, monthlyFinance, orderProgress, usesEur, vehicleResults } from '@/lib/finance';
+import { lookup, orderStatus, vehicleStatus } from '@/lib/labels';
+import { daysLabel, plural } from '@/lib/text';
 import { isOverdue } from '@/lib/invoice-math';
 import { toast } from '../Toaster';
-import { fileUrl } from '../Attachments';
-import { monthlyFinance, usesEur, vehicleResults } from '@/lib/finance';
-import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, cn } from '../ui';
+import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Plate, cn } from '../ui';
 import { RouteMap } from '../map/RouteMap';
 import { FinanceChart } from '../charts/FinanceChart';
-import { Photo } from '../Attachments';
+import { FileLink, Photo } from '../Attachments';
 
 interface Props extends ViewProps {
   deadlines: DeadlineItem[];
@@ -34,15 +35,15 @@ function Stat({ label, value, hint, icon: Icon, accent, onClick }: {
     <button
       onClick={onClick}
       className={cn(
-        'group rounded-xl border bg-surface p-4 text-left shadow-xs transition-colors sm:p-5',
+        'rounded-xl border bg-surface p-4 text-left shadow-xs transition hover:-translate-y-px hover:shadow-md sm:p-5',
         accent ? 'border-rose-200 hover:border-rose-300' : 'border-slate-200 hover:border-slate-300',
       )}
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-500 sm:text-sm">{label}</span>
-        <Icon className={cn('h-4 w-4', accent ? 'text-rose-500' : 'text-slate-400')} />
+        <span className={cn('hidden h-9 w-9 items-center justify-center rounded-lg sm:flex', accent ? 'bg-rose-50 text-rose-600' : 'bg-brand-50 text-brand-600')}><Icon className="h-[18px] w-[18px]" /></span>
       </div>
-      <div className={cn('mt-2 text-2xl font-semibold tabular-nums sm:text-3xl', accent ? 'text-rose-600' : 'text-slate-900')}>{value}</div>
+      <div className={cn('mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl', accent ? 'text-rose-600' : 'text-slate-900')}>{value}</div>
       <div className="mt-1 truncate text-xs text-slate-500">{hint}</div>
     </button>
   );
@@ -100,7 +101,7 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
         <Stat label="Pojazdy w trasie" value={`${count('in_transit')}/${vehicles.length}`} hint={`${count('available')} dostępnych`} icon={Truck} onClick={() => navigate('fleet')} />
         <Stat label="Aktywni kierowcy" value={`${activeDrivers}/${drivers.length}`} hint={`${drivers.length - activeDrivers} niedostępnych`} icon={Users} onClick={() => navigate('drivers')} />
         <Stat label="Zlecenia w realizacji" value={activeOrders.length} hint={`${orders.filter((o) => o.status === 'delivered').length} do rozliczenia`} icon={FileText} onClick={() => navigate('orders')} />
-        <Stat label="Pilne terminy" value={urgent.length} hint={overdue ? `${overdue} po terminie` : 'Brak zaległości'} icon={AlertTriangle} accent={urgent.length > 0} onClick={() => navigate('deadlines')} />
+        <Stat label="Terminy do 30 dni" value={urgent.length} hint={overdue ? `${overdue} po terminie` : 'Brak zaległości'} icon={AlertTriangle} accent={overdue > 0} onClick={() => navigate('deadlines')} />
       </div>
 
       {(openIssues.length > 0 || overdueInvoices.length > 0) && (
@@ -111,7 +112,7 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
               <li className="flex items-center gap-3 px-5 py-3">
                 <Receipt className="h-4 w-4 shrink-0 text-rose-500" />
                 <p className="min-w-0 flex-1 text-sm text-slate-800">
-                  {overdueInvoices.length === 1 ? '1 faktura' : `${overdueInvoices.length} faktur(y)`} po terminie płatności
+                  {plural(overdueInvoices.length, 'faktura', 'faktury', 'faktur')} po terminie płatności
                   <span className="text-slate-500"> · {overdueInvoices.slice(0, 3).map((i) => i.buyer.name).join(', ')}</span>
                 </p>
                 <Button size="sm" variant="secondary" onClick={() => navigate('invoices')}>Zobacz</Button>
@@ -124,11 +125,11 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
                   <Wrench className="h-4 w-4 shrink-0 text-amber-500" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm text-slate-800">
-                      <span className="font-mono font-semibold">{v?.registration ?? '?'}</span> · {i.description}
+                      <span className="font-semibold">{v?.registration ?? '?'}</span> · {i.description}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Zgłosił(a): {i.reportedBy} · {formatDate(i.createdAt)}
-                      {i.photo && <> · <a href={fileUrl(i.photo)} target="_blank" rel="noopener noreferrer" className="underline">zdjęcie</a></>}
+                      Zgłoszenie: {i.reportedBy} · {formatDate(i.createdAt)}
+                      {i.photo && <> · <FileLink file={i.photo} className="underline">zdjęcie</FileLink></>}
                     </p>
                   </div>
                   <Button size="sm" variant="secondary" icon={CheckCircle2} onClick={() => resolve(i.id)}>Naprawione</Button>
@@ -140,10 +141,75 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
       )}
 
       <div className="mt-6 grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
         {/* Map */}
-        <Card className="overflow-hidden xl:col-span-2">
+        <Card className="overflow-hidden">
           <CardHeader title="Mapa tras" action={<More onClick={() => navigate('orders')}>Zlecenia</More>} />
           <RouteMap orders={activeOrders} vehicles={vehicles} drivers={drivers} onSelect={(o) => open({ kind: 'order', item: o })} />
+        </Card>
+
+        {/* Finance chart */}
+        <Card>
+          <CardHeader title="Przychód i koszty, 6 miesięcy" />
+          <FinanceChart data={finance} showEurNote={usesEur(data)} />
+        </Card>
+
+        {/* Deadlines */}
+        <Card>
+          <CardHeader title="Terminy do 30 dni" action={<More onClick={() => navigate('deadlines')} />} />
+          {urgent.length === 0 ? (
+            <EmptyState icon={CalendarCheck} text="Wszystkie dokumenty są aktualne." />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {urgent.slice(0, 6).map((d) => (
+                <li key={d.id} className="flex items-center gap-3 px-5 py-3">
+                  <span className={cn('h-2 w-2 shrink-0 rounded-full', d.status === 'warning' ? 'bg-amber-500' : 'bg-rose-500')} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {d.title} <span className="font-normal text-slate-500">· {d.targetName}</span>
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {formatDate(d.expiryDate)} · <span className={d.status === 'warning' ? 'text-amber-600' : 'text-rose-600'}>{daysLabel(d.daysRemaining)}</span>
+                    </p>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => open({ kind: 'renew', item: d })}>Odnów</Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        </div>
+        <div className="min-w-0 space-y-6">
+        {/* Active orders */}
+        <Card>
+          <CardHeader title="Zlecenia w realizacji" action={<More onClick={() => navigate('orders')} />} />
+          {activeOrders.length === 0 ? (
+            <EmptyState icon={FileText} text="Brak aktywnych zleceń." />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {activeOrders.slice(0, 6).map((o) => (
+                <li key={o.id}>
+                  <button onClick={() => open({ kind: 'order', item: o })} className="w-full px-5 py-3 text-left hover:bg-slate-50">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 text-sm font-medium text-slate-900">
+                        {o.loadingPlace.split(',')[0]} <span className="text-slate-400">→</span> {o.unloadingPlace.split(',')[0]}
+                      </p>
+                      <Badge tone={lookup(orderStatus, o.status).tone}>{lookup(orderStatus, o.status).label}</Badge>
+                    </div>
+                    <p className="mt-0.5 flex justify-between gap-2 text-xs text-slate-500">
+                      <span className="truncate">{o.clientName}</span>
+                      <span className="shrink-0 font-medium tabular-nums text-slate-700">{formatCurrency(o.rate, o.currency)}</span>
+                    </p>
+                    {orderProgress(o) !== null && (
+                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-slate-100" title="Postęp szacowany z dat">
+                        <span className="block h-full rounded-full bg-series-1" style={{ width: `${orderProgress(o)! * 100}%` }} />
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         {/* Fleet status */}
@@ -173,8 +239,8 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
                 <button onClick={() => open({ kind: 'vehicleDetail', item: v })} className="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-slate-50">
                   <Photo file={v.photo} className="h-9 w-12 shrink-0 rounded-md" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-sm font-semibold text-slate-900">{v.registration}</div>
-                    <div className="truncate text-xs text-slate-500">{v.brand} {v.model}</div>
+                    <Plate>{v.registration}</Plate>
+                    <div className="mt-0.5 truncate text-xs text-slate-500">{v.brand} {v.model}</div>
                   </div>
                   <Badge tone={lookup(vehicleStatus, v.status).tone}>{lookup(vehicleStatus, v.status).label}</Badge>
                 </button>
@@ -183,15 +249,9 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
           </ul>
         </Card>
 
-        {/* Finance chart */}
-        <Card className="xl:col-span-2">
-          <CardHeader title="Przychód i koszty — ostatnie 6 miesięcy" />
-          <FinanceChart data={finance} showEurNote={usesEur(data)} />
-        </Card>
-
         {/* Result per vehicle */}
         <Card>
-          <CardHeader title="Wynik pojazdów — 12 mies." />
+          <CardHeader title="Wynik pojazdów, 12 miesięcy" />
           {results.length === 0 ? (
             <EmptyState icon={Truck} text="Brak pojazdów." />
           ) : (
@@ -202,7 +262,7 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
                   <li key={r.id}>
                     <button onClick={() => open({ kind: 'vehicleDetail', item: v })} className="w-full px-5 py-3 text-left hover:bg-slate-50">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-sm font-semibold text-slate-900">{r.registration}</span>
+                        <Plate>{r.registration}</Plate>
                         <span className="text-sm font-semibold tabular-nums text-slate-900">{formatCurrency(r.revenue - r.cost)}</span>
                       </div>
                       <div className="mt-2 space-y-1" title={`Przychód ${formatCurrency(r.revenue)} · Koszty ${formatCurrency(r.cost)}`}>
@@ -220,58 +280,7 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
             <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-series-2" />Koszty</span>
           </div>
         </Card>
-
-        {/* Deadlines */}
-        <Card className="xl:col-span-2">
-          <CardHeader title="Terminy do 30 dni" action={<More onClick={() => navigate('deadlines')} />} />
-          {urgent.length === 0 ? (
-            <EmptyState icon={CalendarCheck} text="Wszystkie dokumenty są aktualne." />
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {urgent.slice(0, 6).map((d) => (
-                <li key={d.id} className="flex items-center gap-3 px-5 py-3">
-                  <span className={cn('h-2 w-2 shrink-0 rounded-full', d.status === 'warning' ? 'bg-amber-500' : 'bg-rose-500')} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-900">
-                      {d.title} <span className="font-normal text-slate-500">· {d.targetName}</span>
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {formatDate(d.expiryDate)} · <span className={d.status === 'warning' ? 'text-amber-600' : 'text-rose-600'}>{daysLabel(d.daysRemaining)}</span>
-                    </p>
-                  </div>
-                  <Button size="sm" variant="secondary" onClick={() => open({ kind: 'renew', item: d })}>Odnów</Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        {/* Active orders */}
-        <Card>
-          <CardHeader title="Zlecenia w realizacji" action={<More onClick={() => navigate('orders')} />} />
-          {activeOrders.length === 0 ? (
-            <EmptyState icon={FileText} text="Brak aktywnych zleceń." />
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {activeOrders.slice(0, 6).map((o) => (
-                <li key={o.id}>
-                  <button onClick={() => open({ kind: 'order', item: o })} className="w-full px-5 py-3 text-left hover:bg-slate-50">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 text-sm font-medium text-slate-900">
-                        {o.loadingPlace.split(',')[0]} <span className="text-slate-400">→</span> {o.unloadingPlace.split(',')[0]}
-                      </p>
-                      <Badge tone={lookup(orderStatus, o.status).tone}>{lookup(orderStatus, o.status).label}</Badge>
-                    </div>
-                    <p className="mt-0.5 flex justify-between gap-2 text-xs text-slate-500">
-                      <span className="truncate">{o.clientName}</span>
-                      <span className="shrink-0 font-medium tabular-nums text-slate-700">{formatCurrency(o.rate, o.currency)}</span>
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        </div>
       </div>
     </div>
   );

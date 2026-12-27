@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { X, Search, Pencil, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, X, Search, Pencil, Trash2 } from 'lucide-react';
 
 export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(' ');
@@ -63,6 +63,12 @@ export function Badge({ tone = 'gray', children }: { tone?: Tone; children: Reac
   );
 }
 
+/** Vehicle registration drawn as a number plate. */
+export function Plate({ children, large }: { children?: string; large?: boolean }) {
+  if (!children) return <span className="text-slate-400">—</span>;
+  return <span className={cn('plate', large && 'plate-lg')}><span>{children}</span></span>;
+}
+
 /* ---------- Layout ---------- */
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -90,6 +96,20 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
+/** Row of summary figures above a list. */
+export function Stats({ items }: { items: { label: string; value: React.ReactNode; alert?: boolean }[] }) {
+  return (
+    <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 shadow-xs lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+      {items.map((s, i) => (
+        <div key={s.label} className={cn('bg-surface p-4 sm:px-5', items.length % 2 === 1 && i === 0 && 'col-span-2 lg:col-span-1')}>
+          <dt className="text-xs text-slate-500 sm:text-sm">{s.label}</dt>
+          <dd className={cn('mt-1 text-lg font-semibold tracking-tight tabular-nums sm:text-2xl', s.alert ? 'text-rose-600' : 'text-slate-900')}>{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Toolbar({ children }: { children: React.ReactNode }) {
   return <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">{children}</div>;
 }
@@ -103,6 +123,7 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder}
         className={cn(inputClass, 'pl-9')}
       />
     </div>
@@ -123,6 +144,8 @@ export function Segmented<T extends string>({
       {options.map((o) => (
         <button
           key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
             'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none',
@@ -137,11 +160,12 @@ export function Segmented<T extends string>({
   );
 }
 
-export function EmptyState({ icon: Icon, text }: { icon: React.ElementType; text: string }) {
+export function EmptyState({ icon: Icon, text, action }: { icon: React.ElementType; text: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <Icon className="h-8 w-8 text-slate-300" />
-      <p className="text-sm text-slate-500">{text}</p>
+      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Icon className="h-6 w-6" /></span>
+      <p className="max-w-sm text-sm text-slate-500">{text}</p>
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
@@ -154,10 +178,14 @@ export interface Column<T> {
   className?: string;
   /** hide on mobile card */
   hideOnMobile?: boolean;
+  /** makes the column sortable */
+  sort?: (row: T) => string | number | undefined;
 }
 
+const PAGE = 50;
+
 export function DataTable<T extends { id: string }>({
-  rows,
+  rows: allRows,
   columns,
   actions,
   onRowClick,
@@ -169,7 +197,29 @@ export function DataTable<T extends { id: string }>({
   onRowClick?: (row: T) => void;
   empty: React.ReactNode;
 }) {
-  if (rows.length === 0) return <Card>{empty}</Card>;
+  const [order, setOrder] = useState<{ header: string; desc: boolean } | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  if (allRows.length === 0) return <Card>{empty}</Card>;
+
+  const by = order && columns.find((c) => c.header === order.header)?.sort;
+  const sorted = by
+    ? [...allRows].sort((a, b) => {
+        const [x, y] = [by(a) ?? '', by(b) ?? ''];
+        const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'pl', { numeric: true });
+        return order.desc ? -d : d;
+      })
+    : allRows;
+  const rows = sorted.slice(0, limit);
+  const toggle = (header: string) => setOrder((o) => (o?.header !== header ? { header, desc: false } : o.desc ? null : { header, desc: true }));
+  /** Rows open on Enter too, not only on click. */
+  const rowProps = (row: T) =>
+    onRowClick && {
+      onClick: () => onRowClick(row),
+      tabIndex: 0,
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter' && e.target === e.currentTarget) onRowClick(row);
+      },
+    };
 
   return (
     <Card className="overflow-hidden">
@@ -179,19 +229,28 @@ export function DataTable<T extends { id: string }>({
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-medium text-slate-500">
               {columns.map((c) => (
-                <th key={c.header} className={cn('px-4 py-3 font-medium', c.className)}>
-                  {c.header}
+                <th
+                  key={c.header}
+                  className={cn('whitespace-nowrap px-4 py-3 font-medium', c.className)}
+                  aria-sort={order?.header === c.header ? (order.desc ? 'descending' : 'ascending') : undefined}
+                >
+                  {c.sort ? (
+                    <button type="button" onClick={() => toggle(c.header)} className="inline-flex items-center gap-1 hover:text-slate-900">
+                      {c.header}
+                      {order?.header === c.header && (order.desc ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />)}
+                    </button>
+                  ) : c.header}
                 </th>
               ))}
-              {actions && <th className="w-24 px-4 py-3" />}
+              {actions && <th className="w-24 px-4 py-3"><span className="sr-only">Akcje</span></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
               <tr
                 key={row.id}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={cn('align-middle', onRowClick && 'cursor-pointer hover:bg-slate-50')}
+                {...rowProps(row)}
+                className={cn('align-middle transition-colors', onRowClick && 'cursor-pointer hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500')}
               >
                 {columns.map((c, i) => (
                   <td key={c.header} className={cn('px-4 py-3', i > 0 && 'whitespace-nowrap', c.className)}>
@@ -214,7 +273,7 @@ export function DataTable<T extends { id: string }>({
         {rows.map((row) => (
           <li
             key={row.id}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            {...rowProps(row)}
             className={cn('p-4', onRowClick && 'active:bg-slate-50')}
           >
             <div className="flex items-start justify-between gap-3">
@@ -236,6 +295,12 @@ export function DataTable<T extends { id: string }>({
           </li>
         ))}
       </ul>
+
+      {sorted.length > limit && (
+        <div className="border-t border-slate-100 p-3 text-center">
+          <Button variant="ghost" size="sm" onClick={() => setLimit(limit + PAGE)}>Pokaż więcej (jeszcze {sorted.length - limit})</Button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -255,32 +320,59 @@ export function Modal({
   footer?: React.ReactNode;
   size?: 'md' | 'lg' | 'xl';
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const dirty = useRef(false);
+
+  /** Closing by accident (Escape, click outside, X) must not throw away typed data. */
+  const tryClose = useCallback(() => {
+    if (!dirty.current || confirm('Zamknąć bez zapisywania zmian?')) onClose();
+  }, [onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
+    const opener = document.activeElement as HTMLElement | null;
+    if (!panel.current?.contains(opener)) panel.current?.focus();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
+      opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') tryClose();
+      if (e.key !== 'Tab' || !panel.current) return;
+      // keep keyboard focus inside the dialog
+      const items = [...panel.current.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input:not([hidden]):not(:disabled),select:not(:disabled),textarea')].filter((x) => x.offsetParent);
+      const edge = e.shiftKey ? items[0] : items.at(-1);
+      if (!items.length || document.activeElement === edge || !panel.current.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? items.at(-1) : items[0])?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [tryClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={tryClose}>
       <div
+        ref={panel}
+        tabIndex={-1}
+        onInput={() => (dirty.current = true)}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
         className={cn(
-          'animate-in flex max-h-[92dvh] w-full flex-col rounded-t-2xl bg-surface shadow-2xl sm:rounded-2xl',
+          'animate-in flex max-h-[92dvh] w-full flex-col outline-none rounded-t-2xl bg-surface shadow-2xl sm:rounded-2xl',
           size === 'md' ? 'sm:max-w-lg' : size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-4xl',
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Zamknij">
+          <Button variant="ghost" size="icon" onClick={tryClose} aria-label="Zamknij">
             <X className="h-4 w-4" />
           </Button>
         </div>
@@ -328,15 +420,15 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
 export function FormSection({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <fieldset className="space-y-4 [&+&]:mt-6 [&+&]:border-t [&+&]:border-slate-100 [&+&]:pt-6">
-      {title && <legend className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-400">{title}</legend>}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
+      {title && <legend className="float-left mb-4 w-full text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</legend>}
+      <div className="clear-both grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
     </fieldset>
   );
 }
 
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
-  return <p className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{message}</p>;
+  return <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{message}</p>;
 }
 
 /* ---------- Row actions ---------- */

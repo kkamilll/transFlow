@@ -2,15 +2,17 @@
 
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { FormProps, ModalState } from '../types';
-import { api, orderStatus, toOptions, today } from '@/lib/labels';
+import { api } from '@/lib/api';
+import { formatDate, today } from '@/lib/dates';
+import { conflictingOrders, formatDuration, formatCurrency, orderMargin, ratePerKm } from '@/lib/finance';
+import { orderStatus, toOptions } from '@/lib/labels';
 import { Button, Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
-import { Fuel, Receipt } from 'lucide-react';
+import { Copy, Fuel, Receipt } from 'lucide-react';
 import { FormFooter } from './FormFooter';
 import { useForm } from './useForm';
-import { formatDuration, formatPln, orderMargin, ratePerKm } from '@/lib/finance';
 import { Documents } from '../Attachments';
 
-export function OrderForm({ order, data, open, onClose, onSaved }: FormProps & { order?: TransportOrder; data: ClientData; open?: (m: ModalState) => void }) {
+export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormProps & { order?: TransportOrder; copyOf?: TransportOrder; data: ClientData; open?: (m: ModalState) => void }) {
   const margin = order ? orderMargin(order, data.costs) : { cost: 0, margin: 0 };
   const invoice = order && data.invoices.find((i) => i.orderId === order.id);
   const canInvoice = !!order && data.me.role === 'owner' && !invoice && (order.status === 'delivered' || order.status === 'settled');
@@ -18,25 +20,27 @@ export function OrderForm({ order, data, open, onClose, onSaved }: FormProps & {
     order
       ? { ...order }
       : {
-          clientName: '',
-          loadingPlace: '',
+          clientName: copyOf?.clientName ?? '',
+          loadingPlace: copyOf?.loadingPlace ?? '',
           loadingDate: today(),
-          unloadingPlace: '',
+          unloadingPlace: copyOf?.unloadingPlace ?? '',
           unloadingDate: today(),
-          cargoDescription: '',
-          cargoWeightKg: 0,
-          rate: 0,
-          currency: 'PLN',
+          cargoDescription: copyOf?.cargoDescription ?? '',
+          cargoWeightKg: copyOf?.cargoWeightKg ?? 0,
+          rate: copyOf?.rate ?? 0,
+          currency: copyOf?.currency ?? 'PLN',
           assignedVehicleId: '',
           assignedDriverId: '',
           status: 'draft',
-          notes: '',
+          notes: copyOf?.notes ?? '',
         },
   );
 
+  const conflicts = conflictingOrders({ ...o, id: order?.id }, data.orders);
+
   const vehicleOptions = [
     { value: '', label: '— nieprzydzielone —' },
-    ...data.vehicles.filter((v) => v.status !== 'out_of_service').map((v) => ({ value: v.id, label: `${v.registration} · ${v.brand} ${v.model}` })),
+    ...data.vehicles.filter((v) => v.status !== 'out_of_service' || v.id === o.assignedVehicleId).map((v) => ({ value: v.id, label: `${v.registration} · ${v.brand} ${v.model}` })),
   ];
   const driverOptions = [
     { value: '', label: '— nieprzydzielony —' },
@@ -78,8 +82,9 @@ export function OrderForm({ order, data, open, onClose, onSaved }: FormProps & {
       footer={
         <>
           {order && open && (
-            <div className="mr-auto flex gap-2">
+            <div className="mr-auto flex flex-wrap gap-1">
               <Button type="button" variant="ghost" icon={Fuel} onClick={() => open({ kind: 'cost', orderId: order.id })}>Koszt</Button>
+              <Button type="button" variant="ghost" icon={Copy} title="Nowe zlecenie z tymi samymi danymi" onClick={() => open({ kind: 'order', copyOf: order })}>Powiel</Button>
               {canInvoice && (
                 <Button type="button" variant="ghost" icon={Receipt} onClick={() => open({ kind: 'invoice', order })}>Faktura</Button>
               )}
@@ -93,11 +98,11 @@ export function OrderForm({ order, data, open, onClose, onSaved }: FormProps & {
         <FormError message={error} />
         {order && margin.cost > 0 && (
           <p className="mb-4 rounded-lg bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
-            Koszty przypisane do zlecenia: <b className="tabular-nums">{formatPln(margin.cost)}</b> · marża:{' '}
-            <b className={margin.margin < 0 ? 'tabular-nums text-rose-600' : 'tabular-nums text-emerald-700'}>{formatPln(margin.margin)}</b>
+            Koszty przypisane do zlecenia: <b className="tabular-nums">{formatCurrency(margin.cost)}</b> · marża:{' '}
+            <b className={margin.margin < 0 ? 'tabular-nums text-rose-600' : 'tabular-nums text-emerald-700'}>{formatCurrency(margin.margin)}</b>
           </p>
         )}
-        {invoice && <p className="mb-4 text-sm text-slate-500">Faktura: <span className="font-mono">{invoice.number}</span>{invoice.paidAt ? ' · opłacona' : ''}</p>}
+        {invoice && <p className="mb-4 text-sm text-slate-500">Faktura: {invoice.number}{invoice.paidAt ? ' · opłacona' : ''}</p>}
         {order?.route && (
           <div className="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm">
             <div><div className="text-xs text-slate-500">Dystans</div><div className="font-semibold tabular-nums text-slate-900">{order.route.distanceKm.toLocaleString('pl-PL')} km</div></div>
@@ -129,6 +134,11 @@ export function OrderForm({ order, data, open, onClose, onSaved }: FormProps & {
           <Field label="Pojazd"><Select value={o.assignedVehicleId ?? ''} onChange={onVehicle} options={vehicleOptions} /></Field>
           <Field label="Kierowca"><Select value={o.assignedDriverId ?? ''} onChange={set('assignedDriverId')} options={driverOptions} /></Field>
           <Field label="Status"><Select value={o.status} onChange={set('status')} options={toOptions(orderStatus)} /></Field>
+          {conflicts.length > 0 && (
+            <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 sm:col-span-2">
+              Pojazd lub kierowca jest w tym czasie zajęty: {conflicts.map((c) => `${c.orderNumber} (${formatDate(c.loadingDate)}–${formatDate(c.unloadingDate)})`).join(', ')}
+            </p>
+          )}
           <Field label="Notatki" className="sm:col-span-2"><Textarea value={o.notes ?? ''} onChange={set('notes')} /></Field>
         </FormSection>
         <FormSection title="Dokumenty">

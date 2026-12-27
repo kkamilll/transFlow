@@ -1,34 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { DatabaseData, Settings } from '@/types/fleet';
-import { initialSeedData } from '../seed-data';
+import type { DatabaseData } from '@/types/fleet';
+import { emptyDb, normalize } from '../core/db';
+import { demoData } from '../demo-data';
 
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
 export const DB_FILE = path.join(DATA_DIR, 'translogix_db.json');
-
-export const defaultSettings = (): Settings => ({
-  company: { name: '', nip: '', address: '', bankAccount: '', email: '', phone: '', invoicePlace: '' },
-  reminderEmails: [],
-});
-
-const emptyDb = (): DatabaseData => ({
-  vehicles: [], trailers: [], drivers: [], services: [], orders: [],
-  clients: [], costs: [], invoices: [], issues: [], users: [],
-  settings: defaultSettings(),
-  meta: {},
-});
-
-/** Older data files lack newer collections — fill them in. */
-function normalize(parsed: Partial<DatabaseData>): DatabaseData {
-  const base = emptyDb();
-  const settings = parsed.settings ?? base.settings;
-  return {
-    ...base,
-    ...parsed,
-    settings: { ...base.settings, ...settings, company: { ...base.settings.company, ...settings.company } },
-    meta: parsed.meta ?? {},
-  } as DatabaseData;
-}
 
 /** Demo data only when explicitly requested (always on in development). */
 const shouldSeed = () => process.env.SEED_DEMO === 'true' || (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO !== 'false');
@@ -44,7 +21,7 @@ async function read(): Promise<DatabaseData> {
       console.error(`[db] Nie można odczytać bazy, kopia: ${backup}`, err);
       throw new Error('Database read error');
     }
-    const initial = shouldSeed() ? normalize(structuredClone(initialSeedData)) : emptyDb();
+    const initial = shouldSeed() ? normalize(demoData()) : emptyDb();
     await write(initial);
     return initial;
   }
@@ -53,7 +30,7 @@ async function read(): Promise<DatabaseData> {
 async function write(data: DatabaseData) {
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmp = `${DB_FILE}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data, null, 2), 'utf-8');
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), { encoding: 'utf-8', mode: 0o600 });
   await fs.rename(tmp, DB_FILE);
 }
 

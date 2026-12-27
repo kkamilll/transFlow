@@ -1,33 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Attachment } from '@/types/fleet';
+import type { DatabaseData } from '@/types/fleet';
+import { STORED_NAME, filesOf, type Ext, type WithFiles } from '../core/files';
 import { DATA_DIR, getDatabase } from './db';
 
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-
-/** Stored names are always <uuid>.<ext> — nothing user-controlled ever reaches the filesystem path. */
-export const STORED_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|pdf)$/;
-
-const TYPES = {
-  jpg: { mime: 'image/jpeg', test: (b: Buffer) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
-  png: { mime: 'image/png', test: (b: Buffer) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
-  webp: { mime: 'image/webp', test: (b: Buffer) => b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' },
-  pdf: { mime: 'application/pdf', test: (b: Buffer) => b.toString('latin1', 0, 5) === '%PDF-' },
-} as const;
-
-export type Ext = keyof typeof TYPES;
-
-/** Detects the real type from file content (magic bytes), ignoring the client-sent MIME type. */
-export function detectType(buf: Buffer): { ext: Ext; mime: string } | null {
-  for (const [ext, t] of Object.entries(TYPES) as [Ext, (typeof TYPES)[Ext]][]) {
-    if (t.test(buf)) return { ext, mime: t.mime };
-  }
-  return null;
-}
-
-export const mimeOf = (file: string) => TYPES[file.split('.').pop() as Ext]?.mime ?? 'application/octet-stream';
 
 const recentUploads = new Map<string, { userId: string; expiresAt: number }>();
 
@@ -70,21 +48,14 @@ export async function deleteStoredFiles(names: (string | undefined)[]) {
   );
 }
 
-type WithFiles = { photo?: string; documents?: Attachment[] };
-
-export const filesOf = (e: WithFiles | undefined) => (e ? [e.photo, ...(e.documents ?? []).map((d) => d.file)] : []);
-
-/**
- * Files referenced before but not after an update — safe to delete.
- * A field missing from the update means "unchanged" (it is merged from prev).
- */
-export function removedFiles(prev: WithFiles | undefined, update: WithFiles) {
-  const next: WithFiles = {
-    photo: update.photo !== undefined ? update.photo : prev?.photo,
-    documents: update.documents !== undefined ? update.documents : prev?.documents,
-  };
-  const keep = new Set(filesOf(next));
-  return filesOf(prev).filter((f) => f && !keep.has(f));
+/** Drops references to files this server doesn't have (backups contain records, not the files themselves). */
+export async function keepExistingFiles(db: DatabaseData): Promise<DatabaseData> {
+  const stored = new Set(await fs.readdir(UPLOAD_DIR).catch(() => [] as string[]));
+  for (const e of [db.vehicles, db.trailers, db.drivers, db.orders, db.issues].flat() as WithFiles[]) {
+    if (e.photo && !stored.has(e.photo)) e.photo = undefined;
+    if (e.documents) e.documents = e.documents.filter((d) => stored.has(d.file));
+  }
+  return db;
 }
 
 let lastSweep = 0;

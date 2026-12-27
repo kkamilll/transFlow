@@ -1,3 +1,4 @@
+import { addYears, today } from './dates';
 import type { CostRecord, DatabaseData, ServiceRecord, TransportOrder } from '@/types/fleet';
 
 type FinanceData = Pick<DatabaseData, 'orders' | 'services' | 'costs' | 'vehicles'>;
@@ -44,9 +45,7 @@ export interface VehicleResult {
 
 /** Per-vehicle revenue and costs over the last 12 months. */
 export function vehicleResults(data: FinanceData): VehicleResult[] {
-  const since = new Date();
-  since.setFullYear(since.getFullYear() - 1);
-  const from = since.toISOString().slice(0, 10);
+  const from = addYears(today(), -1);
   return data.vehicles
     .map((v) => ({
       id: v.id,
@@ -70,22 +69,27 @@ export function ratePerKm(o: TransportOrder): string | null {
 }
 
 export const formatDuration = (h: number) => {
-  const hours = Math.floor(h);
-  const min = Math.round((h - hours) * 60);
+  const total = Math.round(h * 60);
+  const hours = Math.floor(total / 60);
+  const min = total % 60;
   return min ? `${hours} h ${min} min` : `${hours} h`;
 };
 
 /**
- * Average fuel consumption (l/100 km) from refuelling records with odometer readings.
- * Litres of the first refuelling are skipped — they were burned before the measured distance.
+ * Average fuel consumption (l/100 km), measured between the first and the last full tank with
+ * an odometer reading. Fuel from the first one was burned before the measured distance; partial
+ * refuelling in between is included in the total.
  */
 export function fuelConsumption(costs: CostRecord[], vehicleId: string): number | null {
   const fills = costs
-    .filter((c) => c.vehicleId === vehicleId && c.category === 'fuel' && c.mileage && c.liters)
-    .sort((a, b) => a.mileage! - b.mileage!);
-  if (fills.length < 2) return null;
-  const km = fills.at(-1)!.mileage! - fills[0].mileage!;
-  const liters = fills.slice(1).reduce((s, c) => s + c.liters!, 0);
+    .filter((c) => c.vehicleId === vehicleId && c.category === 'fuel' && c.liters)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.mileage ?? 0) - (b.mileage ?? 0));
+  const isFull = (c: CostRecord) => !!c.mileage && c.fullTank !== false;
+  const first = fills.findIndex(isFull);
+  const last = fills.findLastIndex(isFull);
+  if (first === -1 || last <= first) return null;
+  const km = fills[last].mileage! - fills[first].mileage!;
+  const liters = fills.slice(first + 1, last + 1).reduce((s, c) => s + c.liters!, 0);
   return km > 0 ? (liters / km) * 100 : null;
 }
 
@@ -95,4 +99,37 @@ export function orderMargin(order: TransportOrder, costs: CostRecord[]) {
   return { cost, margin: toPln(order) - cost };
 }
 
-export const formatPln = (n: number) => `${Math.round(n).toLocaleString('pl-PL')} zł`;
+/** Whole amounts for summaries: "12 400 zł". */
+export function formatCurrency(amount = 0, currency = 'PLN'): string {
+  return new Intl.NumberFormat('pl-PL', { style: 'currency', currency, maximumFractionDigits: 0, useGrouping: 'always' }).format(amount);
+}
+
+/** Exact amounts for invoices: "12 400,00 zł". */
+export const formatMoney = (amount: number, currency = 'PLN') =>
+  new Intl.NumberFormat('pl-PL', { style: 'currency', currency, minimumFractionDigits: 2, useGrouping: 'always' }).format(amount);
+
+/** Estimated progress (0..1) between loading at 8:00 and unloading at 16:00, from dates only. */
+export function orderProgress(o: TransportOrder): number | null {
+  if (o.status !== 'in_transit') return null;
+  const start = new Date(`${o.loadingDate}T08:00`).getTime();
+  const end = new Date(`${o.unloadingDate}T16:00`).getTime();
+  const t = end > start ? (Date.now() - start) / (end - start) : 0.5;
+  return Math.min(0.95, Math.max(0.05, t));
+}
+
+/** Other open orders that use the same vehicle or driver on overlapping days. */
+export function conflictingOrders(
+  o: { id?: string; assignedVehicleId?: string; assignedDriverId?: string; loadingDate?: string; unloadingDate?: string },
+  orders: TransportOrder[],
+) {
+  const { loadingDate: from, unloadingDate: to } = o;
+  if (!from || !to) return [];
+  return orders.filter(
+    (x) =>
+      x.id !== o.id &&
+      !isDone(x) &&
+      ((!!o.assignedVehicleId && x.assignedVehicleId === o.assignedVehicleId) || (!!o.assignedDriverId && x.assignedDriverId === o.assignedDriverId)) &&
+      // a new loading on the day of the previous unloading is normal
+      x.loadingDate < to && from < x.unloadingDate,
+  );
+}

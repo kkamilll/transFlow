@@ -67,9 +67,8 @@ export interface Vehicle {
   
   ocpdExpiry?: string;
   
-  // Tachograf i UDT
+  // Tachograf
   tachographCalibrationExpiry?: string;
-  udtExpiry?: string;
   
   photo?: string;
   documents?: Attachment[];
@@ -255,6 +254,14 @@ export interface Issue {
 
 export type Role = 'owner' | 'dispatcher' | 'driver';
 
+/** Logged-in user. */
+export interface Session {
+  id: string;
+  name: string;
+  role: Role;
+  driverId?: string;
+}
+
 /** User as sent to the client — never contains the password hash. */
 export interface PublicUser {
   id: string;
@@ -312,11 +319,15 @@ export interface DatabaseData {
 /** What the browser receives: users without secrets, current session info. */
 export interface ClientData extends Omit<DatabaseData, 'users' | 'meta'> {
   users: PublicUser[];
-  me: { id: string; name: string; role: Role; driverId?: string; twoFactor?: boolean };
+  me: Session & { twoFactor?: boolean };
   features: { email: boolean; gps: boolean; backup: boolean; lastBackup?: string; lastReminder?: string };
 }
 
 export type DeadlineStatus = 'expired' | 'critical' | 'warning' | 'valid';
+
+export type DeadlineType =
+  | 'inspection' | 'oc' | 'ac' | 'ocpd' | 'tachograph' | 'atp' // vehicles and trailers
+  | 'license' | 'medical' | 'psychological' | 'driver_card' | 'code95'; // drivers
 
 export interface DeadlineItem {
   id: string;
@@ -324,18 +335,7 @@ export interface DeadlineItem {
   targetId: string;
   targetName: string;
   subTitle: string;
-  deadlineType: 
-    | 'inspection' 
-    | 'oc' 
-    | 'ac' 
-    | 'ocpd' 
-    | 'tachograph' 
-    | 'udt' 
-    | 'atp' 
-    | 'medical' 
-    | 'psychological' 
-    | 'driver_card' 
-    | 'code95';
+  deadlineType: DeadlineType;
   title: string;
   expiryDate: string;
   daysRemaining: number;

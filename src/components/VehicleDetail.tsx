@@ -3,10 +3,12 @@
 import { AlertTriangle, Fuel, Pencil, Trash2, Wrench } from 'lucide-react';
 import type { ClientData, DeadlineItem, Vehicle } from '@/types/fleet';
 import type { ModalState } from './types';
-import { extractAllDeadlines, formatCurrency, formatDate } from '@/lib/date-utils';
-import { costCategory, daysLabel, lookup, orderStatus, serviceType, vehicleStatus, vehicleType } from '@/lib/labels';
-import { formatPln, fuelConsumption, isDone, toPln } from '@/lib/finance';
-import { Badge, Button, Modal, cn } from './ui';
+import { formatDate } from '@/lib/dates';
+import { extractAllDeadlines } from '@/lib/deadlines';
+import { formatCurrency, fuelConsumption, isDone, toPln } from '@/lib/finance';
+import { costCategory, lookup, orderStatus, serviceType, vehicleStatus, vehicleType } from '@/lib/labels';
+import { daysLabel } from '@/lib/text';
+import { Badge, Button, Modal, Plate, cn } from './ui';
 import { Documents, Photo } from './Attachments';
 import { RouteMap } from './map/RouteMap';
 
@@ -115,7 +117,7 @@ export function VehicleDetail({
         <Photo file={vehicle.photo} className={cn("w-full shrink-0 rounded-xl sm:aspect-[4/3] sm:w-64", vehicle.photo ? "aspect-[4/3]" : "aspect-[3/1]")} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-slate-300 bg-surface px-2 py-0.5 font-mono text-lg font-bold tracking-wider text-slate-900">{vehicle.registration}</span>
+            <Plate large>{vehicle.registration}</Plate>
             <Badge tone={status.tone}>{status.label}</Badge>
           </div>
           <h2 className="mt-2 text-lg font-semibold text-slate-900">{vehicle.brand} {vehicle.model}</h2>
@@ -214,7 +216,7 @@ export function VehicleDetail({
                     <div className="truncate text-sm text-slate-900">{costCategory[c.category]}{c.liters ? ` · ${c.liters.toLocaleString('pl-PL')} l` : ''}</div>
                     <div className="truncate text-xs text-slate-500">{formatDate(c.date)}{c.description ? ` · ${c.description}` : ''}</div>
                   </div>
-                  <span className="shrink-0 text-sm font-medium tabular-nums text-slate-900">{formatPln(c.amount)}</span>
+                  <span className="shrink-0 text-sm font-medium tabular-nums text-slate-900">{formatCurrency(c.amount)}</span>
                 </li>
               ))}
             </ul>

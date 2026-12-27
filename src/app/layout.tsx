@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { buildCsp } from '@/lib/csp';
+import { BASE_PATH, LOCAL_MODE } from '@/lib/runtime';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TransLogix — zarządzanie flotą',
+  title: 'TransLogix: zarządzanie flotą',
   description: 'Pojazdy, naczepy, kierowcy, terminy, serwis i zlecenia w jednym miejscu.',
   applicationName: 'TransLogix',
-  icons: { icon: '/icons/icon.svg', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: `${BASE_PATH}/icons/icon.svg`, apple: `${BASE_PATH}/icons/apple-touch-icon.png` },
   appleWebApp: { capable: true, title: 'TransLogix', statusBarStyle: 'black-translucent' },
 };
 
@@ -22,6 +24,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pl" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        {/* static hosts can't send headers, so the policy travels with the page */}
+        {LOCAL_MODE && <meta httpEquiv="Content-Security-Policy" content={buildCsp({ dev: process.env.NODE_ENV !== 'production', local: true })} />}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full">{children}</body>
