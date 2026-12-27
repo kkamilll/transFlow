@@ -8,7 +8,6 @@
 
 ## Do poprawy
 
-- [ ] Edycja wpisów kosztów i serwisu (teraz można je dodać i usunąć)
 - [ ] Zdjęcia i dokumenty w pobieranej kopii danych (teraz kopia zawiera same dane)
 - [ ] Kurs EUR z NBP z dnia dostawy zamiast stałego 4,30 zł w podsumowaniach
 - [ ] Kwota VAT w złotych na fakturach w euro

@@ -1,4 +1,4 @@
-import type { Client, ClientData, DeadlineItem, Driver, PublicUser, Trailer, TransportOrder, Vehicle } from '@/types/fleet';
+import type { Client, ClientData, CostRecord, DeadlineItem, Driver, PublicUser, ServiceRecord, Trailer, TransportOrder, Vehicle } from '@/types/fleet';
 
 export type ModalState =
   | { kind: 'vehicle'; item?: Vehicle }
@@ -6,8 +6,8 @@ export type ModalState =
   | { kind: 'driver'; item?: Driver }
   | { kind: 'order'; item?: TransportOrder; copyOf?: TransportOrder }
   | { kind: 'vehicleDetail'; item: Vehicle }
-  | { kind: 'service'; vehicleId?: string }
-  | { kind: 'cost'; vehicleId?: string; orderId?: string }
+  | { kind: 'service'; item?: ServiceRecord; vehicleId?: string }
+  | { kind: 'cost'; item?: CostRecord; vehicleId?: string; orderId?: string }
   | { kind: 'client'; item?: Client }
   | { kind: 'invoice'; order?: TransportOrder }
   | { kind: 'issue'; vehicleId?: string }

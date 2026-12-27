@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Download, Fuel, Plus, Trash2 } from 'lucide-react';
+import { Download, Fuel, Plus } from 'lucide-react';
 import type { CostCategory, CostRecord } from '@/types/fleet';
 import type { ViewProps } from '../types';
 import { downloadCsv } from '@/lib/csv';
@@ -9,7 +9,7 @@ import { formatDate, today } from '@/lib/dates';
 import { matches } from '@/lib/text';
 import { formatCurrency, fuelConsumption } from '@/lib/finance';
 import { costCategory } from '@/lib/labels';
-import { Badge, Button, Card, CardHeader, DataTable, EmptyState, PageHeader, Plate, SearchInput, Segmented, Stats, Toolbar, type Column } from '../ui';
+import { Badge, Button, Card, CardHeader, DataTable, EmptyState, PageHeader, Plate, RowActions, SearchInput, Segmented, Stats, Toolbar, type Column } from '../ui';
 
 type Filter = CostCategory | 'all';
 
@@ -113,11 +113,8 @@ export function CostsView({ data, open, remove }: ViewProps) {
           <DataTable
             rows={rows}
             columns={columns}
-            actions={(c) => (
-              <Button variant="danger" size="icon" aria-label="Usuń" title="Usuń" onClick={() => remove('costs', c.id, 'ten koszt')}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
+            onRowClick={(c) => open({ kind: 'cost', item: c })}
+            actions={(c) => <RowActions onEdit={() => open({ kind: 'cost', item: c })} onDelete={() => remove('costs', c.id, 'ten koszt')} />}
             empty={<EmptyState icon={Fuel} text={q ? 'Brak wyników wyszukiwania.' : 'Brak kosztów. Wpisuj tankowania ze stanem licznika, a spalanie policzy się samo.'} />}
           />
         </div>

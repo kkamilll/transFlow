@@ -53,6 +53,27 @@ describe('fleet', () => {
     await t.call('costs', 'POST', { ...cost, mileage: 90_000 });
     expect(t.state.db.vehicles[0].mileage).toBe(120_000);
   });
+  it('edits a cost: cleared fields disappear, stale edits are refused, a deleted vehicle is no obstacle', async () => {
+    const v = await t.call('vehicles', 'POST', f.vehicle);
+    const c = await t.call('costs', 'POST', { vehicleId: v.id, date: '2026-05-01', category: 'fuel', amount: 100, liters: 20, description: 'Orlen' });
+    await t.call('vehicles', 'DELETE', v.id);
+    await t.call('costs', 'PUT', { id: c.id, vehicleId: v.id, date: '2026-05-02', category: 'toll', amount: 80, liters: 20 });
+    expect(t.state.db.costs).toHaveLength(1);
+    expect(t.state.db.costs[0]).toMatchObject({ id: c.id, amount: 80, category: 'toll', createdAt: c.createdAt });
+    expect(t.state.db.costs[0].liters).toBeUndefined();
+    expect(t.state.db.costs[0].description).toBeUndefined();
+    await expect(t.call('costs', 'PUT', { ...c, updatedAt: '2020-01-01T00:00:00Z' })).rejects.toEqual(status(409));
+    await expect(t.call('costs', 'PUT', { ...c, vehicleId: 'inny', updatedAt: undefined })).rejects.toEqual(status(400));
+    await expect(t.call('costs', 'PUT', { ...c, id: 'brak' })).rejects.toEqual(status(404));
+  });
+  it('edits a service entry and keeps insurance free of VAT', async () => {
+    const v = await t.call('vehicles', 'POST', f.vehicle);
+    await t.call('renew', 'POST', { targetType: 'vehicle', targetId: v.id, deadlineType: 'oc', newExpiryDate: '2031-01-01', cost: 1000 });
+    const repair = await t.call('services', 'POST', { targetType: 'vehicle', targetId: v.id, date: '2026-05-01', serviceType: 'repair', description: 'Hamulce', costNetto: 100 });
+    await t.call('services', 'PUT', { ...repair, costNetto: 200 });
+    await t.call('services', 'PUT', { ...t.state.db.services[1], costNetto: 1200 });
+    expect(t.state.db.services.map((x) => [x.costNetto, x.costBrutto])).toEqual([[200, 246], [1200, 1200]]);
+  });
 });
 
 describe('orders', () => {

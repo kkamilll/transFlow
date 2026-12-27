@@ -147,6 +147,7 @@ export interface ServiceRecord {
   invoiceNumber?: string;
   notes?: string;
   createdAt: string;
+  updatedAt?: string; // missing in entries saved before editing was possible
 }
 
 export interface TransportOrder {
@@ -203,6 +204,7 @@ export interface CostRecord {
   fullTank?: boolean;
   description?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface InvoiceParty {

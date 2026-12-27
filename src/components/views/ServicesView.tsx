@@ -9,8 +9,7 @@ import { formatCurrency } from '@/lib/finance';
 import { serviceType } from '@/lib/labels';
 import type { ServiceRecord } from '@/types/fleet';
 import type { ViewProps } from '../types';
-import { Badge, Button, DataTable, EmptyState, PageHeader, SearchInput, Stats, Toolbar, type Column } from '../ui';
-import { Trash2 } from 'lucide-react';
+import { Badge, Button, DataTable, EmptyState, PageHeader, RowActions, SearchInput, Stats, Toolbar, type Column } from '../ui';
 
 export function ServicesView({ data, open, remove }: ViewProps) {
   const [q, setQ] = useState('');
@@ -89,11 +88,8 @@ export function ServicesView({ data, open, remove }: ViewProps) {
       <DataTable
         rows={rows}
         columns={columns}
-        actions={(s) => (
-          <Button variant="danger" size="icon" aria-label="Usuń" title="Usuń" onClick={() => remove('services', s.id, 'ten wpis serwisowy')}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        )}
+        onRowClick={(s) => open({ kind: 'service', item: s })}
+        actions={(s) => <RowActions onEdit={() => open({ kind: 'service', item: s })} onDelete={() => remove('services', s.id, 'ten wpis serwisowy')} />}
         empty={<EmptyState icon={Wrench} text={q ? 'Brak wyników wyszukiwania.' : 'Brak wpisów serwisowych.'} />}
       />
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ClientData, ServiceType } from '@/types/fleet';
+import type { ClientData, ServiceRecord, ServiceType } from '@/types/fleet';
 import type { FormProps } from '../types';
 import { api } from '@/lib/api';
 import { today } from '@/lib/dates';
@@ -21,29 +21,34 @@ interface Values {
   invoiceNumber: string;
 }
 
-export function ServiceForm({ data, vehicleId, onClose, onSaved }: FormProps & { data: ClientData; vehicleId?: string }) {
+export function ServiceForm({ record, data, vehicleId, onClose, onSaved }: FormProps & { record?: ServiceRecord; data: ClientData; vehicleId?: string }) {
   const firstVehicle = data.vehicles.find((v) => v.id === vehicleId) ?? data.vehicles[0];
   const { values: s, set, submit, error, saving } = useForm<Values>({
-    target: firstVehicle ? `vehicle:${firstVehicle.id}` : '',
-    date: today(),
-    serviceType: 'repair',
-    description: '',
-    workshopName: '',
-    costNetto: '',
-    mileageAtService: firstVehicle?.mileage ?? '',
-    invoiceNumber: '',
+    target: record ? `${record.targetType}:${record.targetId}` : firstVehicle ? `vehicle:${firstVehicle.id}` : '',
+    date: record?.date ?? today(),
+    serviceType: record?.serviceType ?? 'repair',
+    description: record?.description ?? '',
+    workshopName: record?.workshopName ?? '',
+    costNetto: record?.costNetto ?? '',
+    mileageAtService: record ? (record.mileageAtService ?? '') : (firstVehicle?.mileage ?? ''),
+    invoiceNumber: record?.invoiceNumber ?? '',
   });
 
   const targetOptions = [
     ...data.vehicles.map((v) => ({ value: `vehicle:${v.id}`, label: `${v.registration} · ${v.brand} ${v.model}` })),
     ...data.trailers.map((t) => ({ value: `trailer:${t.id}`, label: `${t.registration} · naczepa ${t.brand}` })),
   ];
+  const recordTarget = record && `${record.targetType}:${record.targetId}`;
+  if (recordTarget && !targetOptions.some((o) => o.value === recordTarget)) targetOptions.unshift({ value: recordTarget, label: `${record.targetRegistration} · usunięty` });
+  const vatFree = !!record && record.costNetto > 0 && record.costBrutto === record.costNetto; // insurance
   const isVehicle = s.target.startsWith('vehicle:');
 
   const onSubmit = submit(
     async (values) => {
       const [targetType, targetId] = values.target.split(':') as ['vehicle' | 'trailer', string];
-      await api('/api/services', 'POST', {
+      await api('/api/services', record ? 'PUT' : 'POST', {
+        id: record?.id,
+        updatedAt: record && (record.updatedAt ?? record.createdAt),
         targetType,
         targetId,
         date: values.date,
@@ -63,7 +68,7 @@ export function ServiceForm({ data, vehicleId, onClose, onSaved }: FormProps & {
   );
 
   return (
-    <Modal title="Nowy wpis serwisowy" onClose={onClose} footer={<FormFooter formId="service-form" saving={saving} onClose={onClose} />}>
+    <Modal title={record ? 'Edycja wpisu serwisowego' : 'Nowy wpis serwisowy'} onClose={onClose} footer={<FormFooter formId="service-form" saving={saving} onClose={onClose} />}>
       <form id="service-form" onSubmit={onSubmit}>
         <FormError message={error} />
         <FormSection>
@@ -73,7 +78,7 @@ export function ServiceForm({ data, vehicleId, onClose, onSaved }: FormProps & {
           <Field label="Opis prac *" className="sm:col-span-2"><Input value={s.description} onChange={set('description')} placeholder="Wymiana klocków hamulcowych" /></Field>
           <Field label="Warsztat"><Input value={s.workshopName} onChange={set('workshopName')} /></Field>
           <Field label="Nr faktury"><Input value={s.invoiceNumber} onChange={set('invoiceNumber')} /></Field>
-          <Field label={`Koszt netto${s.costNetto ? ` · brutto ${formatCurrency(Number(s.costNetto) * 1.23)}` : ''}`}>
+          <Field label={`Koszt netto${s.costNetto ? ` · brutto ${formatCurrency(Number(s.costNetto) * (vatFree ? 1 : 1.23))}` : ''}`}>
             <Input type="number" min={0} step="0.01" value={s.costNetto} onChange={set('costNetto')} />
           </Field>
           {isVehicle && <Field label="Przebieg (km)"><Input type="number" min={0} value={s.mileageAtService} onChange={set('mileageAtService')} /></Field>}

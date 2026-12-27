@@ -198,7 +198,7 @@ export default function HomePage() {
       {modal?.kind === 'trailer' && <TrailerForm trailer={modal.item} onClose={close} onSaved={saved} />}
       {modal?.kind === 'driver' && <DriverForm driver={modal.item} onClose={close} onSaved={saved} />}
       {modal?.kind === 'order' && <OrderForm key={modal.item?.id ?? 'new'} order={modal.item} copyOf={modal.copyOf} data={db} open={setModal} onClose={close} onSaved={saved} />}
-      {modal?.kind === 'service' && <ServiceForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'service' && <ServiceForm record={modal.item} data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
       {modal?.kind === 'vehicleDetail' && (
         <VehicleDetail
           vehicle={db.vehicles.find((v) => v.id === modal.item.id) ?? modal.item}
@@ -210,7 +210,7 @@ export default function HomePage() {
           }}
         />
       )}
-      {modal?.kind === 'cost' && <CostForm data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
+      {modal?.kind === 'cost' && <CostForm cost={modal.item} data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
       {modal?.kind === 'client' && <ClientForm client={modal.item} onClose={close} onSaved={saved} />}
       {modal?.kind === 'invoice' && <InvoiceForm data={db} order={modal.order} onClose={close} onSaved={saved} />}
       {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}

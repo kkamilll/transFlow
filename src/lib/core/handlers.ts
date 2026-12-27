@@ -225,30 +225,69 @@ const drivers: Partial<Record<Method, Handler>> = {
   }),
 };
 
+type ServiceInput = z.infer<typeof s.serviceSchema>;
+type CostInput = z.infer<typeof s.costSchema>;
+
+/** Entries saved before editing was possible have no `updatedAt`. */
+const versionOf = (x: { createdAt: string; updatedAt?: string }) => ({ updatedAt: x.updatedAt ?? x.createdAt });
+
+/** Fields that follow from the input. `prev` is the entry being edited; its vehicle may have been deleted since. */
+function serviceRecord(db: DatabaseData, input: ServiceInput, prev?: ServiceRecord) {
+  const list: { id: string; registration: string }[] = input.targetType === 'vehicle' ? db.vehicles : db.trailers;
+  const sameTarget = prev?.targetType === input.targetType && prev.targetId === input.targetId;
+  const registration = list.find((x) => x.id === input.targetId)?.registration ?? (sameTarget ? prev.targetRegistration : undefined);
+  if (registration === undefined) fail(400, 'Wybrany pojazd lub naczepa nie istnieje');
+  const exempt = !!prev && prev.costNetto > 0 && prev.costBrutto === prev.costNetto; // insurance
+  return { ...input, targetRegistration: registration, costBrutto: gross(input.costNetto, exempt ? 0 : 23) };
+}
+
 const services: Partial<Record<Method, Handler>> = {
   POST: withBody(STAFF, s.serviceSchema, (ctx, input) =>
     ctx.mutate((db) => {
-      const vehicle = input.targetType === 'vehicle' ? db.vehicles.find((v) => v.id === input.targetId) : undefined;
-      const target = vehicle ?? (input.targetType === 'trailer' ? db.trailers.find((t) => t.id === input.targetId) : undefined);
-      if (!target) fail(400, 'Wybrany pojazd lub naczepa nie istnieje');
-      const record: ServiceRecord = { ...input, id: newId('srv'), targetRegistration: target.registration, costBrutto: gross(input.costNetto), createdAt: nowIso() };
+      const record: ServiceRecord = { ...serviceRecord(db, input), id: newId('srv'), ...stamps() };
       db.services.unshift(record);
-      raiseMileage(vehicle, input.mileageAtService);
+      if (input.targetType === 'vehicle') raiseMileage(db.vehicles.find((v) => v.id === input.targetId), input.mileageAtService);
+      return record;
+    })),
+  PUT: withBody(STAFF, s.serviceSchema, (ctx, input) =>
+    ctx.mutate((db) => {
+      const i = db.services.findIndex((x) => x.id === input.id);
+      if (i === -1) fail(404, 'Wpis serwisowy nie istnieje');
+      const prev = db.services[i];
+      assertFresh(versionOf(prev), input);
+      // built from the input, not merged: a field cleared in the form must disappear
+      const record: ServiceRecord = { ...serviceRecord(db, input, prev), notes: input.notes ?? prev.notes, id: prev.id, createdAt: prev.createdAt, updatedAt: nowIso() };
+      db.services[i] = record;
+      if (input.targetType === 'vehicle') raiseMileage(db.vehicles.find((v) => v.id === input.targetId), input.mileageAtService);
       return record;
     })),
   DELETE: byId(STAFF, (ctx, id) => ctx.mutate((db) => void (db.services = db.services.filter((x) => x.id !== id)))),
 };
 
+function costRecord(db: DatabaseData, input: CostInput, prev?: CostRecord) {
+  if (!db.vehicles.some((x) => x.id === input.vehicleId) && prev?.vehicleId !== input.vehicleId) fail(400, 'Wybrany pojazd nie istnieje');
+  if (input.orderId && !db.orders.some((o) => o.id === input.orderId)) fail(400, 'Wybrane zlecenie nie istnieje');
+  const fuel = input.category === 'fuel';
+  return { ...input, liters: fuel ? input.liters : undefined, fullTank: fuel ? input.fullTank : undefined };
+}
+
 const costs: Partial<Record<Method, Handler>> = {
   POST: withBody(STAFF, s.costSchema, (ctx, input) =>
     ctx.mutate((db) => {
-      const vehicle = db.vehicles.find((x) => x.id === input.vehicleId);
-      if (!vehicle) fail(400, 'Wybrany pojazd nie istnieje');
-      if (input.orderId && !db.orders.some((o) => o.id === input.orderId)) fail(400, 'Wybrane zlecenie nie istnieje');
-      const fuel = input.category === 'fuel';
-      const record: CostRecord = { ...input, liters: fuel ? input.liters : undefined, fullTank: fuel ? input.fullTank : undefined, id: newId('cost'), createdAt: nowIso() };
+      const record: CostRecord = { ...costRecord(db, input), id: newId('cost'), ...stamps() };
       db.costs.unshift(record);
-      raiseMileage(vehicle, input.mileage);
+      raiseMileage(db.vehicles.find((v) => v.id === input.vehicleId), input.mileage);
+      return record;
+    })),
+  PUT: withBody(STAFF, s.costSchema, (ctx, input) =>
+    ctx.mutate((db) => {
+      const i = db.costs.findIndex((x) => x.id === input.id);
+      if (i === -1) fail(404, 'Koszt nie istnieje');
+      const prev = db.costs[i];
+      assertFresh(versionOf(prev), input);
+      const record: CostRecord = { ...costRecord(db, input, prev), id: prev.id, createdAt: prev.createdAt, updatedAt: nowIso() };
+      db.costs[i] = record;
+      raiseMileage(db.vehicles.find((v) => v.id === input.vehicleId), input.mileage);
       return record;
     })),
   DELETE: byId(STAFF, (ctx, id) => ctx.mutate((db) => void (db.costs = db.costs.filter((x) => x.id !== id)))),

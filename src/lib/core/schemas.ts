@@ -121,6 +121,8 @@ export const orderSchema = orderBase
   .refine((o) => o.unloadingDate >= o.loadingDate, { message: 'Rozładunek nie może być przed załadunkiem', path: ['unloadingDate'] });
 
 export const serviceSchema = z.object({
+  ...version,
+  id: optId,
   targetType: z.enum(['vehicle', 'trailer']),
   targetId: required(64),
   date: z.iso.date(),
@@ -147,6 +149,8 @@ export const clientSchema = z.object({
 });
 
 export const costSchema = z.object({
+  ...version,
+  id: optId,
   vehicleId: required(64),
   orderId: optId,
   date: z.iso.date(),

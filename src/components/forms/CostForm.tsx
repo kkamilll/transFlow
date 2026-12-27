@@ -1,6 +1,6 @@
 'use client';
 
-import type { ClientData, CostCategory } from '@/types/fleet';
+import type { ClientData, CostCategory, CostRecord } from '@/types/fleet';
 import type { FormProps } from '../types';
 import { api } from '@/lib/api';
 import { today } from '@/lib/dates';
@@ -21,19 +21,19 @@ interface Values {
   description: string;
 }
 
-export function CostForm({ data, vehicleId, orderId, onClose, onSaved }: FormProps & { data: ClientData; vehicleId?: string; orderId?: string }) {
+export function CostForm({ cost, data, vehicleId, orderId, onClose, onSaved }: FormProps & { cost?: CostRecord; data: ClientData; vehicleId?: string; orderId?: string }) {
   const order = data.orders.find((o) => o.id === orderId);
   const first = data.vehicles.find((v) => v.id === (vehicleId ?? order?.assignedVehicleId)) ?? data.vehicles[0];
   const { values: c, set, setValues, submit, error, saving } = useForm<Values>({
-    vehicleId: first?.id ?? '',
-    orderId: orderId ?? '',
-    date: today(),
-    category: 'fuel',
-    amount: '',
-    liters: '',
-    mileage: '',
-    fullTank: true,
-    description: '',
+    vehicleId: cost?.vehicleId ?? first?.id ?? '',
+    orderId: cost?.orderId ?? orderId ?? '',
+    date: cost?.date ?? today(),
+    category: cost?.category ?? 'fuel',
+    amount: cost?.amount ?? '',
+    liters: cost?.liters ?? '',
+    mileage: cost?.mileage ?? '',
+    fullTank: cost?.fullTank ?? true,
+    description: cost?.description ?? '',
   });
   const fuel = c.category === 'fuel';
 
@@ -41,14 +41,18 @@ export function CostForm({ data, vehicleId, orderId, onClose, onSaved }: FormPro
   const orderOptions = [
     { value: '', label: '— bez przypisania —' },
     ...data.orders
-      .filter((o) => o.assignedVehicleId === c.vehicleId)
+      .filter((o) => o.assignedVehicleId === c.vehicleId || o.id === c.orderId)
       .map((o) => ({ value: o.id, label: `${o.orderNumber} · ${o.loadingPlace.split(',')[0]} → ${o.unloadingPlace.split(',')[0]}` })),
   ];
   const vehicle = data.vehicles.find((v) => v.id === c.vehicleId);
+  const vehicleOptions = data.vehicles.map((v) => ({ value: v.id, label: `${v.registration} · ${v.brand}` }));
+  if (cost && !data.vehicles.some((v) => v.id === cost.vehicleId)) vehicleOptions.unshift({ value: cost.vehicleId, label: 'Pojazd usunięty' });
 
   const onSubmit = submit(
     async (v) => {
-      await api('/api/costs', 'POST', {
+      await api('/api/costs', cost ? 'PUT' : 'POST', {
+        id: cost?.id,
+        updatedAt: cost && (cost.updatedAt ?? cost.createdAt),
         vehicleId: v.vehicleId,
         orderId: v.orderId || undefined,
         date: v.date,
@@ -70,7 +74,7 @@ export function CostForm({ data, vehicleId, orderId, onClose, onSaved }: FormPro
   const unitPrice = fuel && Number(c.amount) && Number(c.liters) ? (Number(c.amount) / Number(c.liters)).toFixed(2).replace('.', ',') : null;
 
   return (
-    <Modal title="Nowy koszt" onClose={onClose} footer={<FormFooter formId="cost-form" saving={saving} onClose={onClose} />}>
+    <Modal title={cost ? 'Edycja kosztu' : 'Nowy koszt'} onClose={onClose} footer={<FormFooter formId="cost-form" saving={saving} onClose={onClose} />}>
       <form id="cost-form" onSubmit={onSubmit}>
         <FormError message={error} />
         <FormSection>
@@ -78,7 +82,7 @@ export function CostForm({ data, vehicleId, orderId, onClose, onSaved }: FormPro
             <Select
               value={c.vehicleId}
               onChange={(e) => setValues((x) => ({ ...x, vehicleId: e.target.value, orderId: '' }))}
-              options={data.vehicles.map((v) => ({ value: v.id, label: `${v.registration} · ${v.brand}` }))}
+              options={vehicleOptions}
             />
           </Field>
           <Field label="Rodzaj"><Select value={c.category} onChange={set('category')} options={toOptions(costCategory)} /></Field>
