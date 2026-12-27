@@ -64,7 +64,7 @@ test('kierowca widzi swoje zlecenia, bez stawek i menu biura', async ({ page }) 
   await page.getByLabel('Widok:').selectOption({ label: 'Kierowca' });
   await expect(page.getByRole('heading', { name: 'Moje zlecenia' })).toBeVisible();
   await expect(page.getByText('Faktury')).toHaveCount(0);
-  await expect(page.locator('main')).not.toContainText(/\d\s*(zł|€)/);
+  await expect(page.locator('main')).not.toContainText(/6\s900/); // rate of the order below
   // navigation leads to the street address, not just the town
   const stop = page.getByRole('region', { name: 'Rozładunek' }).first();
   expect(decodeURIComponent((await stop.getByRole('link', { name: 'Nawiguj' }).getAttribute('href'))!)).toContain('Ulmer Straße 200, 70188, Stuttgart');
@@ -72,6 +72,16 @@ test('kierowca widzi swoje zlecenia, bez stawek i menu biura', async ({ page }) 
   await page.getByLabel('Co się stało? *').fill('Korek na A4');
   await page.getByRole('button', { name: 'Wyślij do biura' }).click();
   await expect(page.getByText(/Ostatnio: Opóźnienie: Korek na A4/)).toBeVisible();
+  // a cost entered by the driver can be corrected
+  await page.getByRole('button', { name: 'Paliwo, opłaty' }).first().click();
+  await page.getByLabel('Kwota netto (zł) *').fill('321');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  const cost = page.getByRole('listitem').filter({ hasText: '321,00' });
+  await cost.getByRole('button', { name: /Popraw koszt/ }).click();
+  await page.getByLabel('Kwota netto (zł) *').fill('654');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: '654,00' })).toHaveCount(1);
+  await expect(cost).toHaveCount(0);
   // nothing wider than the phone screen
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 

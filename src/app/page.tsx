@@ -155,7 +155,7 @@ export default function HomePage() {
         <DriverPanel data={db} open={setModal} onChanged={refresh} onLogout={logout} />
         {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
         {modal?.kind === 'delay' && <DelayForm order={modal.order} onClose={close} onSaved={saved} />}
-        {modal?.kind === 'cost' && <CostForm data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
+        {modal?.kind === 'cost' && <CostForm cost={modal.item} data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
         {modal?.kind === 'account' && <AccountForm data={db} onClose={close} onSaved={saved} />}
         <Toaster />
       </>

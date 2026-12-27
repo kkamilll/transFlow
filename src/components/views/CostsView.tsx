@@ -16,7 +16,8 @@ type Filter = CostCategory | 'all';
 export function CostsView({ data, open, remove }: ViewProps) {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const { costs, vehicles, orders } = data;
+  const { costs, vehicles, orders, drivers } = data;
+  const enteredBy = (c: CostRecord) => { const d = drivers.find((x) => x.id === c.driverId); return d && `wpisał(a) ${d.firstName} ${d.lastName}`; };
   const reg = (id: string) => vehicles.find((v) => v.id === id)?.registration ?? '—';
   const month = today().slice(0, 7);
   const thisMonth = costs.filter((c) => c.date.startsWith(month));
@@ -45,7 +46,7 @@ export function CostsView({ data, open, remove }: ViewProps) {
             {costCategory[c.category] ?? c.category} · {reg(c.vehicleId)}
           </div>
           <div className="truncate text-xs text-slate-500">
-            {[c.description, c.orderId && orders.find((o) => o.id === c.orderId)?.orderNumber].filter(Boolean).join(' · ') || '—'}
+            {[c.description, c.orderId && orders.find((o) => o.id === c.orderId)?.orderNumber, enteredBy(c)].filter(Boolean).join(' · ') || '—'}
           </div>
         </div>
       ),

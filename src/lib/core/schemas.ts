@@ -321,7 +321,7 @@ export const backupSchema = z.object({
     route: z.object({ distanceKm: z.number().min(0), durationH: z.number().min(0), geometry: z.array(latLng).max(1000) }).nullish(),
   })),
   clients: list(clientSchema.extend({ id, createdAt: stamp, updatedAt: stamp })),
-  costs: list(costSchema.extend({ id, createdAt: stamp })),
+  costs: list(costSchema.extend({ id, createdAt: stamp, driverId: optId })),
   invoices: list(invoiceBase.extend({
     id, createdAt: stamp, number: required(40),
     seller: party.extend({ bankAccount: text(60).optional() }),

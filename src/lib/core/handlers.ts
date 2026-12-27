@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { ClientData, CostRecord, DatabaseData, Driver, Invoice, Issue, OrderEvent, Role, ServiceRecord, Session, Trailer, TransportOrder, Vehicle } from '@/types/fleet';
 import { today } from '../dates';
+import { isCostClosed } from '../finance';
 import { deadlineFields, deadlineTitle } from '../deadlines';
 import { invoiceTotals, round2 } from '../invoice-math';
 import { fold } from '../text';
@@ -275,25 +276,32 @@ function costRecord(db: DatabaseData, input: CostInput, prev?: CostRecord) {
 const isOwnVehicle = (db: DatabaseData, { driverId }: Session, vehicleId: string) =>
   !!driverId && (db.vehicles.some((v) => v.id === vehicleId && v.assignedDriverId === driverId) || db.orders.some((o) => o.assignedVehicleId === vehicleId && o.assignedDriverId === driverId));
 
+/** A driver books costs to own vehicles and own open orders. What the edited entry already has may stay. */
+function checkDriverCost(db: DatabaseData, user: Session, input: CostInput, prev?: CostRecord) {
+  if (user.role !== 'driver') return;
+  if (input.vehicleId !== prev?.vehicleId && !isOwnVehicle(db, user, input.vehicleId)) fail(403, 'To nie jest Twój pojazd');
+  if (input.orderId && input.orderId !== prev?.orderId && !db.orders.some((o) => o.id === input.orderId && o.assignedDriverId === user.driverId)) fail(403, 'To nie jest Twoje zlecenie');
+  if (isCostClosed(input.orderId, db.orders) || isCostClosed(prev?.orderId, db.orders)) fail(409, 'Zlecenie jest już rozliczone. Zmianę kosztu zgłoś w biurze.');
+}
+
 const costs: Partial<Record<Method, Handler>> = {
   POST: withBody(EVERYONE, s.costSchema, (ctx, input) =>
     ctx.mutate((db) => {
-      if (ctx.user.role === 'driver') {
-        if (!isOwnVehicle(db, ctx.user, input.vehicleId)) fail(403, 'To nie jest Twój pojazd');
-        if (input.orderId && !db.orders.some((o) => o.id === input.orderId && o.assignedDriverId === ctx.user.driverId)) fail(403, 'To nie jest Twoje zlecenie');
-      }
-      const record: CostRecord = { ...costRecord(db, input), id: newId('cost'), ...stamps() };
+      checkDriverCost(db, ctx.user, input);
+      const record: CostRecord = { ...costRecord(db, input), driverId: ctx.user.role === 'driver' ? ctx.user.driverId : undefined, id: newId('cost'), ...stamps() };
       db.costs.unshift(record);
       raiseMileage(db.vehicles.find((v) => v.id === input.vehicleId), input.mileage);
       return record;
     })),
-  PUT: withBody(STAFF, s.costSchema, (ctx, input) =>
+  PUT: withBody(EVERYONE, s.costSchema, (ctx, input) =>
     ctx.mutate((db) => {
       const i = db.costs.findIndex((x) => x.id === input.id);
-      if (i === -1) fail(404, 'Koszt nie istnieje');
       const prev = db.costs[i];
+      // someone else's entry looks the same to a driver as a missing one
+      if (!prev || (ctx.user.role === 'driver' && (!ctx.user.driverId || prev.driverId !== ctx.user.driverId))) fail(404, 'Koszt nie istnieje');
+      checkDriverCost(db, ctx.user, input, prev);
       assertFresh(versionOf(prev), input);
-      const record: CostRecord = { ...costRecord(db, input, prev), id: prev.id, createdAt: prev.createdAt, updatedAt: nowIso() };
+      const record: CostRecord = { ...costRecord(db, input, prev), driverId: prev.driverId, id: prev.id, createdAt: prev.createdAt, updatedAt: nowIso() };
       db.costs[i] = record;
       raiseMileage(db.vehicles.find((v) => v.id === input.vehicleId), input.mileage);
       return record;

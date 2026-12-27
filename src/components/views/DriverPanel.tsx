@@ -1,15 +1,15 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Clock, Fuel, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Phone, Play, Sun, Truck } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, Clock, Fuel, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Pencil, Phone, Play, Sun, Truck } from 'lucide-react';
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { ModalState } from '../types';
 import { api } from '@/lib/api';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { hasEvent, loadingStop, navigationUrl, phoneUrl, unloadingStop, type Stop } from '@/lib/order-stops';
 import { extractAllDeadlines } from '@/lib/deadlines';
-import { formatDuration } from '@/lib/finance';
-import { deadlineStatus, lookup, orderEvent, orderStatus } from '@/lib/labels';
+import { formatDuration, formatMoney, isCostClosed } from '@/lib/finance';
+import { costCategory, deadlineStatus, lookup, orderEvent, orderStatus } from '@/lib/labels';
 import { daysLabel } from '@/lib/text';
 import { LOCAL_MODE } from '@/lib/runtime';
 import { toggleTheme, useIsDark } from '@/lib/theme';
@@ -164,6 +164,8 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
   const active = data.orders.filter((o) => o.status === 'assigned' || o.status === 'in_transit').sort((a, b) => a.loadingDate.localeCompare(b.loadingDate));
   const done = data.orders.filter((o) => o.status === 'delivered' || o.status === 'settled').sort((a, b) => b.unloadingDate.localeCompare(a.unloadingDate)).slice(0, 5);
   const deadlines = extractAllDeadlines([], [], data.drivers).filter((d) => d.daysRemaining <= 60);
+  const costs = [...data.costs].sort((a, b) => b.date.localeCompare(a.date));
+  const [allCosts, setAllCosts] = useState(false);
   const dark = useIsDark();
   const office = data.settings.company.phone;
 
@@ -210,6 +212,36 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
                 </li>
               ))}
             </ul>
+          </Card>
+        )}
+
+        {costs.length > 0 && (
+          <Card>
+            <CardHeader title="Moje koszty" />
+            <ul className="divide-y divide-slate-100">
+              {costs.slice(0, allCosts ? undefined : 5).map((c) => {
+                const closed = isCostClosed(c.orderId, data.orders);
+                const orderNumber = data.orders.find((o) => o.id === c.orderId)?.orderNumber;
+                return (
+                  <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="text-slate-800">{costCategory[c.category]}{c.liters ? ` · ${c.liters.toLocaleString('pl-PL')} l` : ''} · <span className="font-medium tabular-nums">{formatMoney(c.amount)}</span></p>
+                      <p className="truncate text-xs text-slate-500">{[formatDate(c.date), c.description, orderNumber].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    {closed ? (
+                      <Badge>Rozliczone</Badge>
+                    ) : (
+                      <Button variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label={`Popraw koszt z ${formatDate(c.date)}`} title="Popraw" onClick={() => open({ kind: 'cost', item: c })}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {costs.length > 5 && !allCosts && (
+              <button onClick={() => setAllCosts(true)} className="h-11 w-full border-t border-slate-100 text-sm font-medium text-slate-600 hover:bg-slate-50">Pokaż wszystkie ({costs.length})</button>
+            )}
           </Card>
         )}
 

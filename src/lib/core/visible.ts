@@ -11,7 +11,7 @@ export const orderForDriver = (o: TransportOrder): TransportOrder => ({ ...o, ra
  * The slice of the database a user may see. Never contains password hashes or 2FA secrets.
  * - owner: everything
  * - dispatcher: operations, without invoices, accounts, bank details and reminder addresses
- * - driver: own orders (without rates), own vehicles and own reports
+ * - driver: own orders (without rates), own vehicles, own reports and costs they entered
  */
 export function visibleData(db: DatabaseData, user: Session, extra: { features: ClientData['features']; twoFactor: boolean }): ClientData {
   const me = { ...user, twoFactor: extra.twoFactor };
@@ -39,7 +39,8 @@ export function visibleData(db: DatabaseData, user: Session, extra: { features: 
     trailers: db.trailers.filter((t) => trailerIds.has(t.id)).map((t) => ({ ...t, ocCost: 0, documents: [], notes: undefined })),
     drivers: db.drivers.filter((d) => d.id === user.driverId).map((d) => ({ ...d, notes: undefined })), // office notes stay in the office
     orders,
-    services: [], clients: [], costs: [], invoices: [], users: [],
+    services: [], clients: [], invoices: [], users: [],
+    costs: db.costs.filter((c) => user.driverId && c.driverId === user.driverId),
     issues: db.issues.filter((i) => user.driverId && i.driverId === user.driverId),
     settings,
     me,

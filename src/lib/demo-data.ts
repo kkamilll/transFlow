@@ -148,7 +148,7 @@ export function demoData(): Omit<DatabaseData, 'users' | 'meta'> {
       Array.from({ length: 15 }, (_, i): CostRecord => {
         const km = 1650;
         const liters = Math.round((km * l100) / 100 + ((i * 13) % 30) - 15);
-        return { id: `cost-f${v}-${i}`, vehicleId, date: day(-2 - v - i * 12), category: 'fuel', liters, amount: round2(liters * 5.05), mileage: vehicles.find((x) => x.id === vehicleId)!.mileage - i * km, fullTank: true, description: `Stacja paliw, ${stations[(i + v) % stations.length]}`, createdAt };
+        return { id: `cost-f${v}-${i}`, vehicleId, date: day(-2 - v - i * 12), category: 'fuel', liters, amount: round2(liters * 5.05), mileage: vehicles.find((x) => x.id === vehicleId)!.mileage - i * km, fullTank: true, driverId: i < 3 ? crew.find(([veh]) => veh === vehicleId)?.[1] : undefined, description: `Stacja paliw, ${stations[(i + v) % stations.length]}`, createdAt };
       })),
     ...chronological.filter((o) => o.assignedVehicleId && o.loadingDate <= now).map((o, i): CostRecord => ({
       id: `cost-t${i}`, vehicleId: o.assignedVehicleId!, orderId: o.id, date: o.loadingDate, category: 'toll', amount: Math.round((o.route?.distanceKm ?? 500) * 0.62), description: 'e-TOLL i autostrady', createdAt,

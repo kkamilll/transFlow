@@ -221,6 +221,7 @@ export interface CostRecord {
   mileage?: number; // odometer at refuelling — used for consumption
   fullTank?: boolean;
   description?: string;
+  driverId?: string; // entered by this driver, who may see and correct it
   createdAt: string;
   updatedAt?: string;
 }

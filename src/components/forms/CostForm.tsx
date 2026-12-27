@@ -41,7 +41,7 @@ export function CostForm({ cost, data, vehicleId, orderId, onClose, onSaved }: F
   const orderOptions = [
     { value: '', label: '— bez przypisania —' },
     ...data.orders
-      .filter((o) => o.assignedVehicleId === c.vehicleId || o.id === c.orderId)
+      .filter((o) => o.id === c.orderId || (o.assignedVehicleId === c.vehicleId && (data.me.role !== 'driver' || o.status !== 'settled')))
       .map((o) => ({ value: o.id, label: `${o.orderNumber} · ${o.loadingPlace.split(',')[0]} → ${o.unloadingPlace.split(',')[0]}` })),
   ];
   const vehicle = data.vehicles.find((v) => v.id === c.vehicleId);

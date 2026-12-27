@@ -93,6 +93,9 @@ export function fuelConsumption(costs: CostRecord[], vehicleId: string): number 
   return km > 0 ? (liters / km) * 100 : null;
 }
 
+/** Costs of a settled order are closed for the driver; the office can still change them. */
+export const isCostClosed = (orderId: string | undefined, orders: TransportOrder[]) => !!orderId && orders.some((o) => o.id === orderId && o.status === 'settled');
+
 /** Order margin: rate (PLN) minus costs booked to the order. */
 export function orderMargin(order: TransportOrder, costs: CostRecord[]) {
   const cost = runningCost(costs.filter((c) => c.orderId === order.id));

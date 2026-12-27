@@ -180,11 +180,29 @@ describe('permissions', () => {
     await expect(t.call('costs', 'POST', { ...fuel, orderId: foreign.id })).rejects.toEqual(status(403));
     await expect(t.call('costs', 'DELETE', t.state.db.costs[0].id)).rejects.toEqual(status(403));
 
+    // own entries can be seen and corrected, other people's cannot
+    t.state.role = 'owner';
+    const office = await t.call('costs', 'POST', { ...fuel, amount: 5 });
+    t.state.role = 'driver';
+    const [own, ...rest] = (await t.call('data', 'GET')).costs;
+    expect(rest).toEqual([]);
+    await t.call('costs', 'PUT', { ...own, amount: 950 });
+    expect(t.state.db.costs.find((c) => c.id === own.id)).toMatchObject({ amount: 950, driverId: d.id });
+    await expect(t.call('costs', 'PUT', { ...own, vehicleId: other.id, updatedAt: undefined })).rejects.toEqual(status(403));
+    await expect(t.call('costs', 'PUT', { ...office, amount: 1 })).rejects.toEqual(status(404));
+
     // saving in the office keeps the reported steps
     t.state.role = 'owner';
     const { events, ...form } = t.state.db.orders.find((x) => x.id === o.id)!;
     await t.call('orders', 'PUT', { ...form, status: 'settled' });
     expect(t.state.db.orders.find((x) => x.id === o.id)!.events).toEqual(events);
+    // the office may change a driver's entry without taking it over; a settled order closes it for the driver
+    const entry = { ...t.state.db.costs.find((c) => c.id === own.id)!, updatedAt: undefined };
+    await t.call('costs', 'PUT', { ...entry, amount: 960 });
+    expect(t.state.db.costs.find((c) => c.id === own.id)).toMatchObject({ amount: 960, driverId: d.id });
+    t.state.role = 'driver';
+    await expect(t.call('costs', 'PUT', { ...entry, amount: 1 })).rejects.toEqual(status(409));
+    await expect(t.call('costs', 'PUT', { ...entry, orderId: undefined })).rejects.toEqual(status(409));
     expect(events!.map((e) => e.type)).toEqual(['arrived_loading', 'departed', 'delay', 'delivered']);
   });
   it('hides money, bank details and accounts from the right roles', async () => {
