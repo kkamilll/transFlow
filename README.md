@@ -1,10 +1,10 @@
 # TransFlow
 
-[![CI](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml)
+[![CI](https://github.com/kkamilll/transFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/transFlow/actions/workflows/ci.yml)
 
 System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy, terminy, koszty i faktury w jednym miejscu.
 
-**[Demo](https://kkamilll.github.io/TransFlow/)**: działa w całości w przeglądarce, dane zostają na Twoim urządzeniu.
+**[Demo](https://kkamilll.github.io/transFlow/)**: działa w całości w przeglądarce, dane zostają na Twoim urządzeniu.
 
 ![Pulpit TransFlow](docs/screenshot.png)
 

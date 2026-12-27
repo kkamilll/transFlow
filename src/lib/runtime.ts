@@ -5,7 +5,7 @@
  */
 export const LOCAL_MODE = process.env.NEXT_PUBLIC_LOCAL_MODE === '1';
 
-/** Path prefix when the app isn't served from the domain root, e.g. /TransFlow on GitHub Pages. */
+/** Path prefix when the app isn't served from the domain root, e.g. /transFlow on GitHub Pages. */
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 export const invoiceUrl = (id: string) => `${BASE_PATH}/invoice${LOCAL_MODE ? '/' : ''}?id=${encodeURIComponent(id)}`;
