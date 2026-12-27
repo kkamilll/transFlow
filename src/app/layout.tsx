@@ -4,11 +4,11 @@ import { BASE_PATH, LOCAL_MODE } from '@/lib/runtime';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TransFlow: zarządzanie flotą',
+  title: 'transFlow: zarządzanie flotą',
   description: 'Pojazdy, naczepy, kierowcy, terminy, serwis i zlecenia w jednym miejscu.',
-  applicationName: 'TransFlow',
+  applicationName: 'transFlow',
   icons: { icon: `${BASE_PATH}/icons/icon.svg`, apple: `${BASE_PATH}/icons/apple-touch-icon.png` },
-  appleWebApp: { capable: true, title: 'TransFlow', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'transFlow', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {

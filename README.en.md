@@ -1,4 +1,4 @@
-# TransFlow
+# transFlow
 
 [Polski](README.md)
 
@@ -8,7 +8,7 @@ A transport management system for small and medium haulage companies: orders, fl
 
 **[Demo](https://kkamilll.github.io/transFlow/)**: runs entirely in the browser, the data stays on your device.
 
-![TransFlow dashboard](docs/screenshot.png)
+![transFlow dashboard](docs/screenshot.png)
 
 ## Features
 

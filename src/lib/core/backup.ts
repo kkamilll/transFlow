@@ -9,7 +9,7 @@ import { backupSchema, firstIssue } from './schemas';
  * are never imported: a crafted file must not be able to add an account or switch off 2FA.
  */
 export function parseBackup(json: unknown): DatabaseData {
-  if (!json || typeof json !== 'object' || !Array.isArray((json as DatabaseData).vehicles)) fail(400, 'To nie jest kopia danych TransFlow');
+  if (!json || typeof json !== 'object' || !Array.isArray((json as DatabaseData).vehicles)) fail(400, 'To nie jest kopia danych transFlow');
   const parsed = backupSchema.safeParse(json);
   if (!parsed.success) fail(400, `Nieprawidłowa kopia (${z.core.toDotPath(parsed.error.issues[0].path)}): ${firstIssue(parsed.error)}`);
   for (const [name, list] of Object.entries(parsed.data)) {

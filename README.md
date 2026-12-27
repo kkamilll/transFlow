@@ -1,4 +1,4 @@
-# TransFlow
+# transFlow
 
 [English](README.en.md)
 
@@ -8,7 +8,7 @@ System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy
 
 **[Demo](https://kkamilll.github.io/transFlow/)**: działa w całości w przeglądarce, dane zostają na Twoim urządzeniu.
 
-![Pulpit TransFlow](docs/screenshot.png)
+![Pulpit transFlow](docs/screenshot.png)
 
 ## Funkcje
 

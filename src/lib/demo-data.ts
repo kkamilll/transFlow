@@ -118,7 +118,7 @@ export function demoData(): Omit<DatabaseData, 'users' | 'meta'> {
   numbered('ZL', chronological.map((o) => (o.loadingDate < now ? o.loadingDate : now))).forEach((n, i) => (chronological[i].orderNumber = n));
 
   /* ---- invoices for settled orders ---- */
-  const company = { name: 'TransFlow Demo Sp. z o.o.', nip: '0000000000', address: 'ul. Transportowa 1, 00-001 Warszawa', bankAccount: 'PL00 0000 0000 0000 0000 0000 0000', email: 'biuro@example.com', phone: '+48 600 000 000', invoicePlace: 'Warszawa' };
+  const company = { name: 'transFlow Demo Sp. z o.o.', nip: '0000000000', address: 'ul. Transportowa 1, 00-001 Warszawa', bankAccount: 'PL00 0000 0000 0000 0000 0000 0000', email: 'biuro@example.com', phone: '+48 600 000 000', invoicePlace: 'Warszawa' };
   const settled = history.filter((o) => o.status === 'settled').slice(-24);
   const numbers = numbered('FV', settled.map((o) => addDays(o.unloadingDate, 1)));
   const invoices = settled.map((o, i): Invoice => {

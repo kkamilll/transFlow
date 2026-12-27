@@ -29,7 +29,7 @@ export function buildDigest(db: DatabaseData, force = false) {
   const section = (title: string, items: string[]) =>
     items.length ? `<h3 style="margin:20px 0 8px">${escapeHtml(title)}</h3><ul>${items.map((t) => `<li>${t}</li>`).join('')}</ul>` : '';
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#0f172a">
-<h2 style="margin:0 0 4px">TransFlow: przypomnienia</h2>
+<h2 style="margin:0 0 4px">transFlow: przypomnienia</h2>
 <p style="color:#64748b;margin:0">${escapeHtml(formatDate(today))}</p>
 ${section('Terminy (do 30 dni i przeterminowane)', rows.map((r) => (r.red ? `<b style="color:#be123c">${escapeHtml(r.text)}</b>` : escapeHtml(r.text))))}
 ${section('Nieopłacone faktury po terminie', invRows.map(escapeHtml))}
@@ -37,12 +37,12 @@ ${section('Otwarte zgłoszenia usterek', issueRows.map(escapeHtml))}
 ${!rows.length && !invRows.length && !issueRows.length ? '<p>Brak pilnych spraw.</p>' : ''}
 </div>`;
   const text = [
-    'TransFlow: przypomnienia',
+    'transFlow: przypomnienia',
     ...(rows.length ? ['', 'Terminy:', ...rows.map((r) => `- ${r.text}`)] : []),
     ...(invRows.length ? ['', 'Faktury po terminie:', ...invRows.map((r) => `- ${r}`)] : []),
     ...(issueRows.length ? ['', 'Usterki:', ...issueRows.map((r) => `- ${r}`)] : []),
   ].join('\n');
-  const subject = `TransFlow: ${urgent.filter((d) => d.daysRemaining < 0).length} po terminie, ${urgent.filter((d) => d.daysRemaining >= 0).length} wkrótce`;
+  const subject = `transFlow: ${urgent.filter((d) => d.daysRemaining < 0).length} po terminie, ${urgent.filter((d) => d.daysRemaining >= 0).length} wkrótce`;
   return { subject, html, text };
 }
 

@@ -78,7 +78,7 @@ function Logo() {
         <Truck className="h-5 w-5" />
       </div>
       <div className="leading-tight">
-        <div className="font-semibold text-white">TransFlow</div>
+        <div className="font-semibold text-white">transFlow</div>
         <div className="text-[11px] text-side-400">Zarządzanie flotą</div>
       </div>
     </div>
