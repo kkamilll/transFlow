@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { AlertTriangle, ArrowRight, CalendarCheck, CheckCircle2, FileText, Plus, Receipt, Truck, Users, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarCheck, CheckCircle2, FileText, Plus, Receipt, Truck, Users, Wrench, Clock } from 'lucide-react';
+import { currentDelay } from '@/lib/order-stops';
 import type { DeadlineItem, VehicleStatus } from '@/types/fleet';
 import type { ActiveTab } from '../Navbar';
 import type { ViewProps } from '../types';
 import { api } from '@/lib/api';
-import { formatDate, today } from '@/lib/dates';
+import { formatDate, today, formatDateTime } from '@/lib/dates';
 import { formatCurrency, monthlyFinance, orderProgress, usesEur, vehicleResults } from '@/lib/finance';
 import { lookup, orderStatus, vehicleStatus } from '@/lib/labels';
 import { daysLabel, plural } from '@/lib/text';
@@ -74,6 +75,7 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
     { status: 'out_of_service', color: 'bg-slate-300' },
   ];
 
+  const delayed = activeOrders.flatMap((o) => { const delay = currentDelay(o); return delay ? [{ o, delay }] : []; });
   const openIssues = data.issues.filter((i) => i.status === 'open');
   const now = today();
   const overdueInvoices = data.invoices.filter((i) => isOverdue(i, now));
@@ -104,10 +106,20 @@ export function DashboardView({ data, deadlines, navigate, open, onChanged }: Pr
         <Stat label="Terminy do 30 dni" value={urgent.length} hint={overdue ? `${overdue} po terminie` : 'Brak zaległości'} icon={AlertTriangle} accent={overdue > 0} onClick={() => navigate('deadlines')} />
       </div>
 
-      {(openIssues.length > 0 || overdueInvoices.length > 0) && (
+      {(delayed.length > 0 || openIssues.length > 0 || overdueInvoices.length > 0) && (
         <Card className="mt-6 border-amber-200">
           <CardHeader title="Wymaga uwagi" />
           <ul className="divide-y divide-slate-100">
+            {delayed.map(({ o, delay }) => (
+              <li key={o.id} className="flex items-center gap-3 px-5 py-3">
+                <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-slate-800"><span className="font-semibold">{o.orderNumber}</span> · opóźnienie: {delay.note}</p>
+                  <p className="text-xs text-slate-500">{o.loadingPlace.split(',')[0]} → {o.unloadingPlace.split(',')[0]} · {formatDateTime(delay.at)}</p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={() => open({ kind: 'order', item: o })}>Zobacz</Button>
+              </li>
+            ))}
             {overdueInvoices.length > 0 && (
               <li className="flex items-center gap-3 px-5 py-3">
                 <Receipt className="h-4 w-4 shrink-0 text-rose-500" />

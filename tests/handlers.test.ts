@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { parseBackup } from '@/lib/core/backup';
 import { nextNumber } from '@/lib/core/handlers';
 import { demoData } from '@/lib/demo-data';
+import { currentDelay } from '@/lib/order-stops';
 import * as f from './helpers';
 
 let t: ReturnType<typeof f.setup>;
@@ -155,6 +156,36 @@ describe('permissions', () => {
     const seen = await t.call('data', 'GET');
     expect(seen.orders.map((o: { id: string; rate: number }) => [o.id, o.rate])).toEqual([[o1.id, 0]]);
     expect(seen.vehicles.map((v: { id: string }) => v.id)).toEqual([mine.id]);
+  });
+  it('lets a driver report steps, delays and own fuel, nothing more', async () => {
+    const mine = await t.call('vehicles', 'POST', f.vehicle);
+    const other = await t.call('vehicles', 'POST', { ...f.vehicle, registration: 'WI 1001A' });
+    const d = await t.call('drivers', 'POST', f.driver);
+    const o = await t.call('orders', 'POST', { ...f.order, status: 'assigned', assignedDriverId: d.id, assignedVehicleId: mine.id, loadingAddress: 'ul. Główna 50, 61-005' });
+    const foreign = await t.call('orders', 'POST', { ...f.order, assignedVehicleId: mine.id });
+    Object.assign(t.state, { role: 'driver', driverId: d.id });
+    const report = (input: object) => t.call('orders/progress', 'POST', { id: o.id, ...input });
+    await expect(report({ event: 'arrived_unloading' })).rejects.toEqual(status(409));
+    await expect(report({ event: 'delay' })).rejects.toEqual(status(400));
+    await report({ event: 'arrived_loading' });
+    await report({ status: 'in_transit' });
+    await report({ event: 'delay', note: 'Korek' });
+    expect(currentDelay(t.state.db.orders.find((x) => x.id === o.id)!)?.note).toBe('Korek');
+    await report({ status: 'delivered' });
+    await expect(report({ event: 'delay', note: 'Za późno' })).rejects.toEqual(status(409));
+
+    const fuel = { vehicleId: mine.id, date: '2026-05-05', category: 'fuel', amount: 900, liters: 200 };
+    await t.call('costs', 'POST', { ...fuel, orderId: o.id });
+    await expect(t.call('costs', 'POST', { ...fuel, vehicleId: other.id })).rejects.toEqual(status(403));
+    await expect(t.call('costs', 'POST', { ...fuel, orderId: foreign.id })).rejects.toEqual(status(403));
+    await expect(t.call('costs', 'DELETE', t.state.db.costs[0].id)).rejects.toEqual(status(403));
+
+    // saving in the office keeps the reported steps
+    t.state.role = 'owner';
+    const { events, ...form } = t.state.db.orders.find((x) => x.id === o.id)!;
+    await t.call('orders', 'PUT', { ...form, status: 'settled' });
+    expect(t.state.db.orders.find((x) => x.id === o.id)!.events).toEqual(events);
+    expect(events!.map((e) => e.type)).toEqual(['arrived_loading', 'departed', 'delay', 'delivered']);
   });
   it('hides money, bank details and accounts from the right roles', async () => {
     await t.call('settings', 'PUT', { company: f.company, reminderEmails: ['a@example.com'] });

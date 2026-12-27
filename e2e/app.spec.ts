@@ -10,8 +10,8 @@ test('od nowego zlecenia do opłaconej faktury', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Nowe zlecenie' }).click();
   const order = page.getByRole('dialog');
   await order.getByLabel('Klient *').fill('Testowy Klient');
-  await order.getByLabel('Załadunek *').fill('Poznań, PL');
-  await order.getByLabel('Rozładunek *').fill('Gdańsk, PL');
+  await order.getByLabel('Miejsce załadunku *').fill('Poznań, PL');
+  await order.getByLabel('Miejsce rozładunku *').fill('Gdańsk, PL');
   await order.getByLabel('Stawka').fill('2000');
   await order.getByLabel('Status').selectOption({ label: 'Dostarczone' });
   await order.getByRole('button', { name: 'Zapisz' }).click();
@@ -65,6 +65,16 @@ test('kierowca widzi swoje zlecenia, bez stawek i menu biura', async ({ page }) 
   await expect(page.getByRole('heading', { name: 'Moje zlecenia' })).toBeVisible();
   await expect(page.getByText('Faktury')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/\d\s*(zł|€)/);
+  // navigation leads to the street address, not just the town
+  const stop = page.getByRole('region', { name: 'Rozładunek' }).first();
+  expect(decodeURIComponent((await stop.getByRole('link', { name: 'Nawiguj' }).getAttribute('href'))!)).toContain('Ulmer Straße 200, 70188, Stuttgart');
+  await page.getByRole('button', { name: 'Opóźnienie' }).first().click();
+  await page.getByLabel('Co się stało? *').fill('Korek na A4');
+  await page.getByRole('button', { name: 'Wyślij do biura' }).click();
+  await expect(page.getByText(/Ostatnio: Opóźnienie: Korek na A4/)).toBeVisible();
   // nothing wider than the phone screen
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByLabel('Widok:').selectOption({ label: 'Właściciel' });
+  await expect(page.getByText(/opóźnienie: Korek na A4/)).toBeVisible();
 });

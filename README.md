@@ -17,7 +17,7 @@ System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy
 - **Flota i kierowcy:** karty pojazdów i naczep, dokumenty, serwis, spalanie, wynik finansowy pojazdu
 - **Terminy:** przeglądy, polisy, tachograf, badania i uprawnienia, w liście i kalendarzu
 - **Faktury:** VAT do druku i PDF, płatności, należności po terminie
-- **Role:** właściciel, dyspozytor oraz kierowca z panelem na telefon (statusy, zdjęcie CMR, zgłaszanie usterek)
+- **Role:** właściciel, dyspozytor oraz kierowca z panelem na telefon (nawigacja pod adres, etapy trasy, opóźnienia, tankowania, zdjęcie CMR, usterki)
 
 ## Uruchomienie
 

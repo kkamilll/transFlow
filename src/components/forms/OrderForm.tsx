@@ -3,9 +3,10 @@
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { FormProps, ModalState } from '../types';
 import { api } from '@/lib/api';
-import { formatDate, today } from '@/lib/dates';
+import { formatDate, formatDateTime, today } from '@/lib/dates';
 import { conflictingOrders, formatDuration, formatCurrency, orderMargin, ratePerKm } from '@/lib/finance';
-import { orderStatus, toOptions } from '@/lib/labels';
+import { orderEvent, orderStatus, toOptions } from '@/lib/labels';
+import { knownStop } from '@/lib/order-stops';
 import { Button, Field, FormError, FormSection, Input, Modal, Select, Textarea } from '../ui';
 import { Copy, Fuel, Receipt } from 'lucide-react';
 import { FormFooter } from './FormFooter';
@@ -22,8 +23,16 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
       : {
           clientName: copyOf?.clientName ?? '',
           loadingPlace: copyOf?.loadingPlace ?? '',
+          loadingCompany: copyOf?.loadingCompany ?? '',
+          loadingAddress: copyOf?.loadingAddress ?? '',
+          loadingTime: copyOf?.loadingTime ?? '',
+          loadingPhone: copyOf?.loadingPhone ?? '',
           loadingDate: today(),
           unloadingPlace: copyOf?.unloadingPlace ?? '',
+          unloadingCompany: copyOf?.unloadingCompany ?? '',
+          unloadingAddress: copyOf?.unloadingAddress ?? '',
+          unloadingTime: copyOf?.unloadingTime ?? '',
+          unloadingPhone: copyOf?.unloadingPhone ?? '',
           unloadingDate: today(),
           cargoDescription: copyOf?.cargoDescription ?? '',
           cargoWeightKg: copyOf?.cargoWeightKg ?? 0,
@@ -46,6 +55,23 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
     { value: '', label: '— nieprzydzielony —' },
     ...data.drivers.filter((d) => d.status === 'active' || d.id === o.assignedDriverId).map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` })),
   ];
+
+  const companies = [...new Set(data.orders.flatMap((x) => [x.loadingCompany, x.unloadingCompany]).filter((x): x is string => !!x))];
+  /** A company known from earlier orders fills in the empty address fields. */
+  const onCompany = (side: 'loading' | 'unloading') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const company = e.target.value;
+    const known = knownStop(data.orders, company);
+    setValues((x) => ({
+      ...x,
+      [`${side}Company`]: company,
+      ...(known && {
+        [`${side}Place`]: x[`${side}Place`] || known.place,
+        [`${side}Address`]: x[`${side}Address`] || known.address,
+        [`${side}Time`]: x[`${side}Time`] || known.time,
+        [`${side}Phone`]: x[`${side}Phone`] || known.phone,
+      }),
+    }));
+  };
 
   // Picking a vehicle pre-fills its usual driver.
   const onVehicle = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -110,17 +136,30 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
             <div><div className="text-xs text-slate-500">Stawka / km</div><div className="font-semibold tabular-nums text-slate-900">{ratePerKm(order) ?? '—'}</div></div>
           </div>
         )}
-        <FormSection title="Trasa">
+        <FormSection title="Klient">
           <Field label="Klient *" className="sm:col-span-2">
             <Input value={o.clientName} onChange={set('clientName')} list="client-names" autoComplete="off" />
             <datalist id="client-names">
               {data.clients.map((c) => <option key={c.id} value={c.name} />)}
             </datalist>
           </Field>
-          <Field label="Załadunek *"><Input value={o.loadingPlace} onChange={set('loadingPlace')} placeholder="Poznań, PL" /></Field>
+          <datalist id="stop-companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
+        </FormSection>
+        <FormSection title="Załadunek">
+          <Field label="Miejsce załadunku *"><Input value={o.loadingPlace} onChange={set('loadingPlace')} placeholder="Poznań, PL" /></Field>
           <Field label="Data załadunku"><Input type="date" value={o.loadingDate} onChange={set('loadingDate')} /></Field>
-          <Field label="Rozładunek *"><Input value={o.unloadingPlace} onChange={set('unloadingPlace')} placeholder="Berlin, DE" /></Field>
+          <Field label="Firma na miejscu"><Input value={o.loadingCompany ?? ''} onChange={onCompany('loading')} list="stop-companies" autoComplete="off" placeholder="Magazyn, fabryka" /></Field>
+          <Field label="Ulica i kod pocztowy"><Input value={o.loadingAddress ?? ''} onChange={set('loadingAddress')} placeholder="ul. Główna 50, 61-005" /></Field>
+          <Field label="Godziny"><Input value={o.loadingTime ?? ''} onChange={set('loadingTime')} placeholder="7:00–12:00" /></Field>
+          <Field label="Telefon na miejscu"><Input type="tel" value={o.loadingPhone ?? ''} onChange={set('loadingPhone')} placeholder="+48 600 000 000" /></Field>
+        </FormSection>
+        <FormSection title="Rozładunek">
+          <Field label="Miejsce rozładunku *"><Input value={o.unloadingPlace} onChange={set('unloadingPlace')} placeholder="Berlin, DE" /></Field>
           <Field label="Data rozładunku"><Input type="date" value={o.unloadingDate} onChange={set('unloadingDate')} /></Field>
+          <Field label="Firma na miejscu"><Input value={o.unloadingCompany ?? ''} onChange={onCompany('unloading')} list="stop-companies" autoComplete="off" placeholder="Magazyn, fabryka" /></Field>
+          <Field label="Ulica i kod pocztowy"><Input value={o.unloadingAddress ?? ''} onChange={set('unloadingAddress')} placeholder="Beusselstraße 44, 10553" /></Field>
+          <Field label="Godziny"><Input value={o.unloadingTime ?? ''} onChange={set('unloadingTime')} placeholder="7:00–12:00" /></Field>
+          <Field label="Telefon na miejscu"><Input type="tel" value={o.unloadingPhone ?? ''} onChange={set('unloadingPhone')} placeholder="+48 600 000 000" /></Field>
         </FormSection>
 
         <FormSection title="Ładunek i stawka">
@@ -141,6 +180,18 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
           )}
           <Field label="Notatki" className="sm:col-span-2"><Textarea value={o.notes ?? ''} onChange={set('notes')} /></Field>
         </FormSection>
+        {!!order?.events?.length && (
+          <FormSection title="Przebieg">
+            <ul className="space-y-1.5 text-sm sm:col-span-2">
+              {order.events.map((e, i) => (
+                <li key={i} className={e.type === 'delay' ? 'text-amber-800' : 'text-slate-700'}>
+                  <span className="mr-2 tabular-nums text-slate-500">{formatDateTime(e.at)}</span>
+                  {orderEvent[e.type]}{e.note && `: ${e.note}`}
+                </li>
+              ))}
+            </ul>
+          </FormSection>
+        )}
         <FormSection title="Dokumenty">
           <Documents value={o.documents} onChange={(documents) => setValues((x) => ({ ...x, documents }))} />
         </FormSection>

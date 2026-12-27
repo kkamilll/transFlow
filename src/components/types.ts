@@ -10,6 +10,7 @@ export type ModalState =
   | { kind: 'cost'; item?: CostRecord; vehicleId?: string; orderId?: string }
   | { kind: 'client'; item?: Client }
   | { kind: 'invoice'; order?: TransportOrder }
+  | { kind: 'delay'; order: TransportOrder }
   | { kind: 'issue'; vehicleId?: string }
   | { kind: 'user'; item?: PublicUser }
   | { kind: 'renew'; item: DeadlineItem }

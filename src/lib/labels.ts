@@ -4,7 +4,7 @@ import type {
   Role,
   DriverStatus,
   FuelType,
-  OrderStatus,
+  OrderEventType, OrderStatus,
   ServiceType,
   TrailerStatus,
   TrailerType,
@@ -42,6 +42,14 @@ export const orderStatus: LabelMap<OrderStatus> = {
   in_transit: { label: 'W trasie', tone: 'blue' },
   delivered: { label: 'Dostarczone', tone: 'green' },
   settled: { label: 'Rozliczone', tone: 'gray' },
+};
+
+export const orderEvent: Record<OrderEventType, string> = {
+  arrived_loading: 'Na miejscu załadunku',
+  departed: 'Załadowano, wyjazd',
+  arrived_unloading: 'Na miejscu rozładunku',
+  delivered: 'Dostarczono',
+  delay: 'Opóźnienie',
 };
 
 export const deadlineStatus: LabelMap<DeadlineStatus> = {

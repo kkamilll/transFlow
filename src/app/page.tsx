@@ -36,6 +36,7 @@ import { DriverPanel } from '@/components/views/DriverPanel';
 import { ClientForm } from '@/components/forms/ClientForm';
 import { CostForm } from '@/components/forms/CostForm';
 import { InvoiceForm } from '@/components/forms/InvoiceForm';
+import { DelayForm } from '@/components/forms/DelayForm';
 import { IssueForm } from '@/components/forms/IssueForm';
 import { UserForm } from '@/components/forms/UserForm';
 import { AccountForm } from '@/components/forms/AccountForm';
@@ -153,6 +154,8 @@ export default function HomePage() {
         {localBar}
         <DriverPanel data={db} open={setModal} onChanged={refresh} onLogout={logout} />
         {modal?.kind === 'issue' && <IssueForm data={db} vehicleId={modal.vehicleId} onClose={close} onSaved={saved} />}
+        {modal?.kind === 'delay' && <DelayForm order={modal.order} onClose={close} onSaved={saved} />}
+        {modal?.kind === 'cost' && <CostForm data={db} vehicleId={modal.vehicleId} orderId={modal.orderId} onClose={close} onSaved={saved} />}
         {modal?.kind === 'account' && <AccountForm data={db} onClose={close} onSaved={saved} />}
         <Toaster />
       </>

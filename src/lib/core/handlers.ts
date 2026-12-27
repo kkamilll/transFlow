@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ClientData, CostRecord, DatabaseData, Driver, Invoice, Issue, Role, ServiceRecord, Session, Trailer, TransportOrder, Vehicle } from '@/types/fleet';
+import type { ClientData, CostRecord, DatabaseData, Driver, Invoice, Issue, OrderEvent, Role, ServiceRecord, Session, Trailer, TransportOrder, Vehicle } from '@/types/fleet';
 import { today } from '../dates';
 import { deadlineFields, deadlineTitle } from '../deadlines';
 import { invoiceTotals, round2 } from '../invoice-math';
@@ -271,9 +271,17 @@ function costRecord(db: DatabaseData, input: CostInput, prev?: CostRecord) {
   return { ...input, liters: fuel ? input.liters : undefined, fullTank: fuel ? input.fullTank : undefined };
 }
 
+/** Drivers may report only for vehicles assigned to them, permanently or by an order. */
+const isOwnVehicle = (db: DatabaseData, { driverId }: Session, vehicleId: string) =>
+  !!driverId && (db.vehicles.some((v) => v.id === vehicleId && v.assignedDriverId === driverId) || db.orders.some((o) => o.assignedVehicleId === vehicleId && o.assignedDriverId === driverId));
+
 const costs: Partial<Record<Method, Handler>> = {
-  POST: withBody(STAFF, s.costSchema, (ctx, input) =>
+  POST: withBody(EVERYONE, s.costSchema, (ctx, input) =>
     ctx.mutate((db) => {
+      if (ctx.user.role === 'driver') {
+        if (!isOwnVehicle(db, ctx.user, input.vehicleId)) fail(403, 'To nie jest Twój pojazd');
+        if (input.orderId && !db.orders.some((o) => o.id === input.orderId && o.assignedDriverId === ctx.user.driverId)) fail(403, 'To nie jest Twoje zlecenie');
+      }
       const record: CostRecord = { ...costRecord(db, input), id: newId('cost'), ...stamps() };
       db.costs.unshift(record);
       raiseMileage(db.vehicles.find((v) => v.id === input.vehicleId), input.mileage);
@@ -382,16 +390,27 @@ const orders: Partial<Record<Method, Handler>> = {
 
 const NEXT_STEP: Record<string, string> = { assigned: 'in_transit', in_transit: 'delivered' };
 
-/** Driver panel: next status step and added documents (CMR). Drivers may only touch their own orders. */
+/** Order status in which a step can be reported. */
+const EVENT_STATUS: Record<string, string[]> = { arrived_loading: ['assigned'], arrived_unloading: ['in_transit'], delay: ['assigned', 'in_transit'] };
+
+/** Driver panel: next status step, reported events and added documents (CMR). Drivers may only touch their own orders. */
 const orderProgress: Partial<Record<Method, Handler>> = {
   POST: withBody(EVERYONE, s.orderProgressSchema, (ctx, input) =>
     ctx.mutate((db) => {
       const isDriver = ctx.user.role === 'driver';
       const order = db.orders.find((o) => o.id === input.id);
       if (!order || (isDriver && (!ctx.user.driverId || order.assignedDriverId !== ctx.user.driverId))) fail(404, 'Zlecenie nie istnieje');
+      const log = (type: OrderEvent['type'], note?: string) => {
+        order.events = [...(order.events ?? []), { type, at: nowIso(), note }].slice(-100);
+      };
+      if (input.event) {
+        if (!EVENT_STATUS[input.event].includes(order.status)) fail(409, 'Nie można tego zgłosić na tym etapie zlecenia');
+        log(input.event, input.event === 'delay' ? input.note : undefined);
+      }
       if (input.status) {
         if (NEXT_STEP[order.status] !== input.status) fail(409, 'Nie można zmienić statusu tego zlecenia');
         order.status = input.status;
+        log(input.status === 'in_transit' ? 'departed' : 'delivered');
       }
       if (input.addDocuments?.length) {
         const docs = [...(order.documents ?? []), ...input.addDocuments];
@@ -410,10 +429,7 @@ const issues: Partial<Record<Method, Handler>> = {
       const { user } = ctx;
       const vehicle = db.vehicles.find((v) => v.id === input.vehicleId);
       if (!vehicle) fail(400, 'Wybrany pojazd nie istnieje');
-      if (user.role === 'driver') {
-        const mine = !!user.driverId && (vehicle.assignedDriverId === user.driverId || db.orders.some((o) => o.assignedVehicleId === vehicle.id && o.assignedDriverId === user.driverId));
-        if (!mine) fail(403, 'To nie jest Twój pojazd');
-      }
+      if (user.role === 'driver' && !isOwnVehicle(db, user, vehicle.id)) fail(403, 'To nie jest Twój pojazd');
       const issue: Issue = { id: newId('iss'), vehicleId: vehicle.id, driverId: user.driverId, reportedBy: user.name, description: input.description, photo: input.photo || undefined, status: 'open', createdAt: nowIso() };
       db.issues.unshift(issue);
       return issue;

@@ -44,3 +44,6 @@ export function formatDate(value?: string): string {
   const d = value ? parse(value) : null;
   return d && valid(d) ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}` : '-';
 }
+
+/** Day and time of an event, e.g. "27.12, 14:05". */
+export const formatDateTime = (iso: string) => new Date(iso).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });

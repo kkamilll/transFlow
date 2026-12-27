@@ -150,14 +150,31 @@ export interface ServiceRecord {
   updatedAt?: string; // missing in entries saved before editing was possible
 }
 
+export type OrderEventType = 'arrived_loading' | 'departed' | 'arrived_unloading' | 'delivered' | 'delay';
+
+/** Step reported from the driver panel, with the time it was received. */
+export interface OrderEvent {
+  type: OrderEventType;
+  at: string;
+  note?: string; // delay only
+}
+
 export interface TransportOrder {
   id: string;
   orderNumber: string;
   clientName: string;
   clientId?: string;
-  loadingPlace: string;
+  loadingPlace: string; // town and country; the exact address is below
+  loadingCompany?: string;
+  loadingAddress?: string; // street and postal code
+  loadingTime?: string; // e.g. 7:00–12:00
+  loadingPhone?: string;
   loadingDate: string;
   unloadingPlace: string;
+  unloadingCompany?: string;
+  unloadingAddress?: string;
+  unloadingTime?: string;
+  unloadingPhone?: string;
   unloadingDate: string;
   cargoDescription: string;
   cargoWeightKg: number;
@@ -170,6 +187,7 @@ export interface TransportOrder {
   unloadingCoords?: LatLng | null;
   route?: RouteInfo | null;
   documents?: Attachment[];
+  events?: OrderEvent[];
   notes?: string;
   createdAt: string;
   updatedAt: string;

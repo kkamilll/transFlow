@@ -17,7 +17,7 @@ A transport management system for small and medium haulage companies: orders, fl
 - **Fleet and drivers:** vehicle and trailer records, documents, servicing, fuel consumption, financial result per vehicle
 - **Deadlines:** inspections, insurance, tachograph, medical checks and licences, as a list and a calendar
 - **Invoices:** VAT invoices for print and PDF, payments, overdue amounts
-- **Roles:** owner, dispatcher, and driver with a phone panel (statuses, CMR photo, fault reports)
+- **Roles:** owner, dispatcher, and driver with a phone panel (navigation to the address, trip steps, delays, refuelling, CMR photo, fault reports)
 
 ## Getting started
 

@@ -1,25 +1,50 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { AlertTriangle, Camera, CheckCircle2, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Play, Sun, Truck } from 'lucide-react';
+import { AlertTriangle, Camera, CheckCircle2, Clock, Fuel, Loader2, LogOut, MapPin, UserCog, Moon, Navigation, Package, Phone, Play, Sun, Truck } from 'lucide-react';
 import type { ClientData, TransportOrder } from '@/types/fleet';
 import type { ModalState } from '../types';
 import { api } from '@/lib/api';
-import { formatDate } from '@/lib/dates';
+import { formatDate, formatDateTime } from '@/lib/dates';
+import { hasEvent, loadingStop, navigationUrl, phoneUrl, unloadingStop, type Stop } from '@/lib/order-stops';
 import { extractAllDeadlines } from '@/lib/deadlines';
 import { formatDuration } from '@/lib/finance';
-import { deadlineStatus, lookup, orderStatus } from '@/lib/labels';
+import { deadlineStatus, lookup, orderEvent, orderStatus } from '@/lib/labels';
 import { daysLabel } from '@/lib/text';
 import { LOCAL_MODE } from '@/lib/runtime';
 import { toggleTheme, useIsDark } from '@/lib/theme';
 import { Documents, uploadFile } from '../Attachments';
 import { toast } from '../Toaster';
-import { Badge, Button, Card, CardHeader, EmptyState, Plate } from '../ui';
+import { Badge, Button, Card, CardHeader, EmptyState, Plate, cn } from '../ui';
 
 const city = (p: string) => p.split(',')[0];
-const mapsUrl = (place: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
+const actionLink = 'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50';
 
-function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: ClientData; onChanged: () => void }) {
+/** Where to go: address, opening hours, navigation and a phone call. `current` is the driver's next stop. */
+function StopBlock({ title, stop, date, current }: { title: string; stop: Stop; date: string; current: boolean }) {
+  return (
+    <section aria-label={title} className={cn('px-4 py-3 text-sm', current && 'bg-brand-50')}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
+        <span className="tabular-nums text-slate-600">{formatDate(date)}{stop.time && `, ${stop.time}`}</span>
+      </div>
+      {stop.company && <p className="mt-1 font-medium text-slate-900">{stop.company}</p>}
+      <p className="text-slate-800">{[stop.address, stop.place].filter(Boolean).join(', ')}</p>
+      <div className="mt-2 flex gap-2">
+        <a href={navigationUrl(stop)} target="_blank" rel="noopener noreferrer" className={cn(actionLink, 'flex-1 bg-surface')}>
+          <Navigation className="h-4 w-4" /> Nawiguj
+        </a>
+        {stop.phone && (
+          <a href={phoneUrl(stop.phone)} className={cn(actionLink, 'flex-1 bg-surface')}>
+            <Phone className="h-4 w-4" /> Zadzwoń
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function OrderCard({ order, data, open, onChanged }: { order: TransportOrder; data: ClientData; open: (m: ModalState) => void; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const vehicle = data.vehicles.find((v) => v.id === order.assignedVehicleId);
@@ -55,7 +80,10 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
     }
   };
 
-  const target = order.status === 'in_transit' ? order.unloadingPlace : order.loadingPlace;
+  const loaded = order.status === 'in_transit';
+  const arrival = loaded ? ('arrived_unloading' as const) : ('arrived_loading' as const);
+  const arrived = hasEvent(order, arrival);
+  const last = order.events?.at(-1);
 
   return (
     <Card className="overflow-hidden">
@@ -71,15 +99,11 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
         </div>
         <Badge tone={status.tone}>{status.label}</Badge>
       </div>
+      <div className="divide-y divide-slate-100 border-b border-slate-100">
+        <StopBlock title="Załadunek" stop={loadingStop(order)} date={order.loadingDate} current={!loaded} />
+        <StopBlock title="Rozładunek" stop={unloadingStop(order)} date={order.unloadingDate} current={loaded} />
+      </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-3 text-sm">
-        <div>
-          <dt className="text-[11px] uppercase tracking-wide text-slate-400">Załadunek</dt>
-          <dd className="text-slate-800">{order.loadingPlace}<br /><span className="tabular-nums text-slate-500">{formatDate(order.loadingDate)}</span></dd>
-        </div>
-        <div>
-          <dt className="text-[11px] uppercase tracking-wide text-slate-400">Rozładunek</dt>
-          <dd className="text-slate-800">{order.unloadingPlace}<br /><span className="tabular-nums text-slate-500">{formatDate(order.unloadingDate)}</span></dd>
-        </div>
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-400">Ładunek</dt>
           <dd className="text-slate-800">{order.cargoDescription || '—'}{order.cargoWeightKg ? ` · ${order.cargoWeightKg.toLocaleString('pl-PL')} kg` : ''}</dd>
@@ -91,21 +115,34 @@ function OrderCard({ order, data, onChanged }: { order: TransportOrder; data: Cl
         {order.notes && (
           <div className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{order.notes}</div>
         )}
+        {last && (
+          <div className="col-span-2 text-slate-600">
+            Ostatnio: {orderEvent[last.type]}{last.note && `: ${last.note}`} <span className="tabular-nums text-slate-500">({formatDateTime(last.at)})</span>
+          </div>
+        )}
       </dl>
       {(order.documents?.length ?? 0) > 0 && (
         <div className="px-4 pb-3"><Documents value={order.documents} /></div>
       )}
       <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3">
-        <a href={mapsUrl(target)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          <Navigation className="h-4 w-4" /> Nawiguj
-        </a>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden onChange={(e) => addCmr(e.target.files)} />
         <Button variant="secondary" className="h-11" icon={busy ? Loader2 : Camera} disabled={busy} onClick={() => input.current?.click()}>
           Zdjęcie CMR
         </Button>
+        <Button variant="secondary" className="h-11" icon={Fuel} disabled={!vehicle} onClick={() => open({ kind: 'cost', vehicleId: vehicle?.id, orderId: order.id })}>
+          Paliwo, opłaty
+        </Button>
+        <Button variant="secondary" className={cn('h-11', arrived && 'col-span-2')} icon={Clock} onClick={() => open({ kind: 'delay', order })}>
+          Opóźnienie
+        </Button>
+        {!arrived && (
+          <Button variant="secondary" className="h-11" icon={MapPin} disabled={busy} onClick={() => progress({ event: arrival }, 'Zapisano przyjazd')}>
+            Jestem na miejscu
+          </Button>
+        )}
         {order.status === 'assigned' && (
           <Button className="col-span-2 h-12" icon={Play} disabled={busy} onClick={() => progress({ status: 'in_transit' }, 'Trasa rozpoczęta')}>
-            Rozpocznij trasę
+            Załadowano, ruszam
           </Button>
         )}
         {order.status === 'in_transit' && (
@@ -128,6 +165,7 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
   const done = data.orders.filter((o) => o.status === 'delivered' || o.status === 'settled').sort((a, b) => b.unloadingDate.localeCompare(a.unloadingDate)).slice(0, 5);
   const deadlines = extractAllDeadlines([], [], data.drivers).filter((d) => d.daysRemaining <= 60);
   const dark = useIsDark();
+  const office = data.settings.company.phone;
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -147,15 +185,18 @@ export function DriverPanel({ data, open, onChanged, onLogout }: { data: ClientD
       </header>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-semibold text-slate-900">Moje zlecenia</h1>
+          <div className="flex gap-2">
+          {office && <a href={phoneUrl(office)} className={cn(actionLink, '!h-10')}><Phone className="h-4 w-4" /> Biuro</a>}
           <Button variant="secondary" icon={AlertTriangle} disabled={!data.vehicles.length} onClick={() => open({ kind: 'issue' })}>Zgłoś usterkę</Button>
+          </div>
         </div>
 
         {active.length === 0 ? (
           <Card><EmptyState icon={Package} text="Nie masz aktywnych zleceń." /></Card>
         ) : (
-          active.map((o) => <OrderCard key={o.id} order={o} data={data} onChanged={onChanged} />)
+          active.map((o) => <OrderCard key={o.id} order={o} data={data} open={open} onChanged={onChanged} />)
         )}
 
         {deadlines.length > 0 && (

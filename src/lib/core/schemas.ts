@@ -96,6 +96,8 @@ export const driverSchema = z.object({
   notes: text(2000).optional(),
 });
 
+const optPhone = z.union([z.literal(''), text(30).regex(/^[+\d\s()-]+$/, 'Nieprawidłowy numer telefonu')]).optional();
+
 const orderBase = z
   .object({
     ...version,
@@ -104,8 +106,16 @@ const orderBase = z
     orderNumber: text(40).optional(),
     clientName: required(120),
     loadingPlace: required(120),
+    loadingCompany: text(120).optional(),
+    loadingAddress: text(160).optional(),
+    loadingTime: text(40).optional(),
+    loadingPhone: optPhone,
     loadingDate: z.iso.date(),
     unloadingPlace: required(120),
+    unloadingCompany: text(120).optional(),
+    unloadingAddress: text(160).optional(),
+    unloadingTime: text(40).optional(),
+    unloadingPhone: optPhone,
     unloadingDate: z.iso.date(),
     cargoDescription: text(300).default(''),
     cargoWeightKg: z.coerce.number().min(0).max(100_000).default(0),
@@ -201,7 +211,9 @@ export const orderProgressSchema = z.object({
   id: required(64),
   status: z.enum(['in_transit', 'delivered']).optional(),
   addDocuments: z.array(attachment).max(10).optional(),
-});
+  event: z.enum(['arrived_loading', 'arrived_unloading', 'delay']).optional(),
+  note: text(300).optional(),
+}).refine((x) => x.event !== 'delay' || !!x.note, { message: 'Pole wymagane', path: ['note'] });
 
 const login = z
   .string()
@@ -303,6 +315,7 @@ export const backupSchema = z.object({
   services: list(serviceSchema.extend({ id, createdAt: stamp, targetRegistration: text(20).default(''), costBrutto: money })),
   orders: list(orderBase.extend({
     id, createdAt: stamp, updatedAt: stamp, orderNumber: text(40), clientId: optId,
+    events: z.array(z.object({ type: z.enum(['arrived_loading', 'departed', 'arrived_unloading', 'delivered', 'delay']), at: text(40), note: text(300).optional() })).max(100).optional(),
     loadingCoords: latLng.nullish(),
     unloadingCoords: latLng.nullish(),
     route: z.object({ distanceKm: z.number().min(0), durationH: z.number().min(0), geometry: z.array(latLng).max(1000) }).nullish(),
@@ -323,6 +336,7 @@ const fieldLabels: Record<string, string> = {
   registration: 'Nr rejestracyjny', brand: 'Marka', model: 'Model', year: 'Rok', type: 'Typ', vin: 'VIN', mileage: 'Przebieg',
   status: 'Status', firstName: 'Imię', lastName: 'Nazwisko', phone: 'Telefon', email: 'E-mail', clientName: 'Klient',
   loadingPlace: 'Załadunek', unloadingPlace: 'Rozładunek', loadingDate: 'Data załadunku', unloadingDate: 'Data rozładunku',
+  loadingPhone: 'Telefon na załadunku', unloadingPhone: 'Telefon na rozładunku', note: 'Wiadomość',
   rate: 'Stawka', description: 'Opis', costNetto: 'Koszt', newExpiryDate: 'Nowa data', password: 'Hasło',
   name: 'Nazwa', nip: 'NIP', address: 'Adres', paymentDays: 'Termin płatności', amount: 'Kwota', liters: 'Litry',
   date: 'Data', items: 'Pozycje', buyer: 'Nabywca', dueDate: 'Termin płatności', issueDate: 'Data wystawienia',
