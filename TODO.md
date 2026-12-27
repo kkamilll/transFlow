@@ -2,7 +2,6 @@
 
 ## Publikacja
 
-- [ ] GitHub: Settings → Pages → Source: **GitHub Actions**, potem push na `main`
 - [ ] Przed użyciem na serwerze: własna domena, `.env`, włączone logowanie dwuetapowe konta admin
 - [ ] Na serwerze kopiować katalog `data/` także poza ten serwer
 - [ ] Do użytku firmowego: kafelki mapy od dostawcy z kluczem (np. MapTiler) i własny serwer tras OSRM. Publiczne serwery OpenStreetMap i OSRM są do małego ruchu
