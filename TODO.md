@@ -23,5 +23,5 @@
 - [ ] Czas pracy kierowców i odczyt tachografu
 - [ ] Powiadomienia push o nowych zleceniach i terminach
 - [ ] Praca bez internetu w panelu kierowcy
-- [ ] Baza SQLite lub PostgreSQL przy większej liczbie danych i użytkowników
+- [ ] PostgreSQL przy wielu firmach lub kilku instancjach serwera
 - [ ] Wersja angielska

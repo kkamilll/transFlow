@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { DATA_DIR, DB_FILE, getDatabase, mutate } from './db';
+import { DATA_DIR, getDatabase, mutate } from './db';
 import { mailEnabled } from './mailer';
 import { today as todayIso } from '../dates';
 import { sendDigest } from './reminders';
@@ -9,12 +9,11 @@ const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const BACKUP_FILE = /^(?:transflow|translogix)_\d{4}-\d{2}-\d{2}\.json$/;
 const keep = () => Math.max(1, Number(process.env.BACKUP_KEEP) || 14);
 
-/** Copy of the database file. Daily copies are rotated (BACKUP_KEEP); labelled ones stay until deleted by hand. */
+/** Full copy as JSON, in the export format plus accounts. Daily copies are rotated (BACKUP_KEEP); labelled ones stay until deleted by hand. */
 export async function backupNow(label?: string) {
-  await getDatabase(); // waits for pending writes, creates the file if missing
   await fs.mkdir(BACKUP_DIR, { recursive: true });
   const name = label ? `transflow_${label}_${Date.now()}.json` : `transflow_${todayIso()}.json`;
-  await fs.copyFile(DB_FILE, path.join(BACKUP_DIR, name));
+  await fs.writeFile(path.join(BACKUP_DIR, name), JSON.stringify(await getDatabase(), null, 2), { mode: 0o600 });
   const old = (await fs.readdir(BACKUP_DIR)).filter((f) => BACKUP_FILE.test(f)).sort((a, b) => b.slice(-15).localeCompare(a.slice(-15))).slice(keep());
   await Promise.all(old.map((f) => fs.unlink(path.join(BACKUP_DIR, f)).catch(() => {})));
   return name;

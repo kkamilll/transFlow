@@ -182,6 +182,10 @@ describe('backup', () => {
     const db = parseBackup({ ...demoData(), users: [{ id: 'x', login: 'intruz', role: 'owner' }], meta: { adminTotp: { secret: 'x' } } });
     expect(db).toMatchObject({ users: [], meta: {} });
   });
+  it('rejects a repeated id', () => {
+    const data = demoData();
+    expect(() => parseBackup({ ...data, clients: [data.clients[0], data.clients[0]] })).toThrow('powtórzony');
+  });
   it('rejects foreign and broken files', () => {
     for (const bad of [null, [], {}, { vehicles: [{ id: 'x' }] }]) expect(() => parseBackup(bad)).toThrow();
     const demo = demoData();

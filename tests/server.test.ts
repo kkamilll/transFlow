@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NextRequest } from 'next/server';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as f from './helpers';
 
 /** The real API routes on a temporary data directory. */
@@ -19,7 +19,10 @@ vi.stubEnv('SESSION_SECRET', 's'.repeat(40));
 vi.stubEnv('SEED_DEMO', 'false');
 vi.stubEnv('TRUST_PROXY', 'true');
 vi.stubEnv('GPS_TOKEN', GPS_TOKEN);
-afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+afterAll(async () => {
+  (await import('@/lib/server/db')).closeDatabase(); // Windows cannot remove an open file
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 
 type Fn = (req: NextRequest) => Promise<Response>;
 const routes = import.meta.glob<Record<string, Fn>>('../src/app/api/**/route.server.ts');
@@ -170,17 +173,54 @@ describe('GPS', () => {
 });
 
 describe('database file', () => {
+  beforeEach(async () => {
+    (await import('@/lib/server/db')).closeDatabase();
+    vi.resetModules();
+  });
+  afterEach(() => {
+    vi.stubEnv('DATA_DIR', dir);
+    vi.resetModules();
+  });
   it('takes over the file saved under the previous app name', async () => {
     const other = fs.mkdtempSync(path.join(os.tmpdir(), 'transflow-old-'));
     fs.writeFileSync(path.join(other, 'translogix_db.json'), JSON.stringify({ vehicles: [{ id: 'stary' }] }));
-    vi.resetModules();
+    vi.stubEnv('DATA_DIR', other);
+    const { getDatabase, closeDatabase } = await import('@/lib/server/db');
+    expect((await getDatabase()).vehicles.map((v) => v.id)).toEqual(['stary']);
+    expect(fs.readdirSync(other).sort()).toEqual(['transflow.db', 'translogix_db.json.imported']);
+    closeDatabase();
+    expect((await getDatabase()).vehicles.map((v) => v.id)).toEqual(['stary']); // still there after a restart
+    closeDatabase();
+    fs.rmSync(other, { recursive: true, force: true });
+  });
+  it('leaves an unreadable old file untouched instead of starting empty', async () => {
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'transflow-bad-'));
+    fs.writeFileSync(path.join(other, 'transflow_db.json'), '{"vehicles": [');
     vi.stubEnv('DATA_DIR', other);
     const { getDatabase } = await import('@/lib/server/db');
-    expect((await getDatabase()).vehicles.map((v) => v.id)).toEqual(['stary']);
-    expect(fs.readdirSync(other)).toEqual(['transflow_db.json']);
+    await expect(getDatabase()).rejects.toThrow();
+    await expect(getDatabase()).rejects.toThrow();
+    expect(fs.readFileSync(path.join(other, 'transflow_db.json'), 'utf-8')).toBe('{"vehicles": [');
     fs.rmSync(other, { recursive: true, force: true });
-    vi.stubEnv('DATA_DIR', dir);
-    vi.resetModules();
+  });
+  it('keeps order, removes deleted records and rolls back a failed change', async () => {
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'transflow-sql-'));
+    vi.stubEnv('DATA_DIR', other);
+    const { getDatabase, mutate, closeDatabase } = await import('@/lib/server/db');
+    const issue = (id: string) => ({ id, vehicleId: 'v', reportedBy: '', description: '', status: 'open' as const, createdAt: '' });
+    const ids = async () => (await getDatabase()).issues.map((i) => i.id);
+    await mutate((db) => void db.issues.push(issue('b'), issue('c'), issue('d')));
+    await mutate((db) => void db.issues.unshift(issue('a')));
+    await mutate((db) => void (db.issues = db.issues.filter((i) => i.id !== 'c')));
+    closeDatabase();
+    expect(await ids()).toEqual(['a', 'b', 'd']);
+    await expect(mutate((db) => {
+      db.issues = [];
+      throw new Error('stop');
+    })).rejects.toThrow('stop');
+    expect(await ids()).toEqual(['a', 'b', 'd']);
+    closeDatabase();
+    fs.rmSync(other, { recursive: true, force: true });
   });
 });
 
@@ -189,9 +229,9 @@ describe('import of a backup', () => {
     const { demoData } = await import('@/lib/demo-data');
     const res = await send('backup', 'POST', { ...demoData(), users: [{ id: 'x', login: 'intruz' }] }, admin);
     expect(res.status).toBe(200);
-    const db = JSON.parse(fs.readFileSync(path.join(dir, 'transflow_db.json'), 'utf-8'));
+    const db = await (await import('@/lib/server/db')).getDatabase();
     expect(db.vehicles).toHaveLength(demoData().vehicles.length);
-    expect(db.users.map((u: { login: string }) => u.login)).toEqual(expect.arrayContaining(['ewa', 'jan']));
+    expect(db.users.map((u) => u.login)).toEqual(expect.arrayContaining(['ewa', 'jan']));
     expect(JSON.stringify(db.users)).not.toContain('intruz');
     expect(fs.readdirSync(path.join(dir, 'backups'))).toHaveLength(1);
   });
