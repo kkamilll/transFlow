@@ -1,5 +1,7 @@
 # TransFlow
 
+[English](README.en.md)
+
 [![CI](https://github.com/kkamilll/transFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/transFlow/actions/workflows/ci.yml)
 
 System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy, terminy, koszty i faktury w jednym miejscu.
@@ -19,7 +21,7 @@ System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy
 
 ## Uruchomienie
 
-Wymaga Node.js 22 lub nowszego.
+Wymaga Node.js 22.13 lub nowszego.
 
 ```bash
 npm install
@@ -32,7 +34,8 @@ npm run dev      # http://localhost:3000
 | `npm run build` i `npm start` | Wersja produkcyjna z serwerem |
 | `npm run dev:pages` | Podgląd wersji przeglądarkowej |
 | `npm run build:pages` | Wersja przeglądarkowa jako pliki statyczne w `out/` |
-| `npm test` | Testy |
+| `npm test` | Testy reguł i API |
+| `npm run test:e2e` | Testy w przeglądarce (raz: `npx playwright install chromium`) |
 | `npm run lint`, `npm run typecheck` | Kontrola kodu i typów |
 
 ## Konfiguracja
@@ -50,7 +53,7 @@ Dotyczy tylko wersji serwerowej. Pełna lista (e-mail, GPS, mapy, kopie): [`.env
 
 | | GitHub Pages | Serwer |
 | --- | --- | --- |
-| Dane | w przeglądarce, na jednym urządzeniu | wspólne, w katalogu `data/` |
+| Dane | w przeglądarce, na jednym urządzeniu | wspólne, SQLite w katalogu `data/` |
 | Konta i hasła | brak, role tylko do podglądu | tak, z logowaniem dwuetapowym |
 | E-maile, GPS, kopie automatyczne | brak | tak |
 
@@ -67,13 +70,15 @@ Caddy sam pobiera certyfikat HTTPS. Potrzebny jest trwały dysk, więc hosting s
 
 **Przeniesienie danych z przeglądarki na serwer:** Ustawienia → Pobierz kopię, a na serwerze Ustawienia → Wczytaj kopię. Zdjęcia i dokumenty trzeba dodać ponownie.
 
+**Odtworzenie całej bazy z kontami:** zatrzymaj serwer, przenieś `data/transflow.db` w inne miejsce, skopiuj wybrany plik z `data/backups` jako `data/transflow_db.json` i uruchom serwer.
+
 ## Bezpieczeństwo
 
 Dotyczy wersji serwerowej: hasła haszowane scryptem, opcjonalny kod z aplikacji (TOTP), limit prób logowania, sesje unieważniane po zmianie hasła, ochrona CSRF, nagłówki CSP i HSTS, sprawdzanie uprawnień i danych przy każdym żądaniu, kontrola zawartości wgrywanych plików. Wersja na GitHub Pages nie ma logowania, więc nie zostawiaj w niej danych na cudzym komputerze.
 
 ## Budowa
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Zod, Leaflet.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Zod, SQLite, Leaflet, Vitest, Playwright.
 
 ```
 src/app/          strony i API (pliki *.server.ts tylko w wersji serwerowej)
@@ -83,7 +88,15 @@ src/lib/local/    zapis w przeglądarce
 src/lib/server/   baza, logowanie, e-maile, kopie
 deploy/           konfiguracja Caddy (HTTPS)
 tests/            testy reguł, wersji przeglądarkowej i API
+e2e/              testy w przeglądarce
 ```
+
+Najważniejsze decyzje:
+
+- **Jeden kod reguł, dwa środowiska.** Reguły w `core/` nie wiedzą, gdzie działają. Serwer podaje im SQLite, a wersja przeglądarkowa localStorage, dlatego demo zachowuje się tak samo jak aplikacja na serwerze.
+- **SQLite zamiast serwera bazy.** Aplikacja jest dla jednej firmy, więc wystarcza jeden plik i sterownik wbudowany w Node. Wpisy są zapisane jako JSON w wierszach, żeby obie wersje miały wspólny model danych. Ceną jest filtrowanie w pamięci, a nie w SQL.
+- **Zmiana w całości albo wcale.** Każdy zapis to jedna transakcja. Formularz wysyła wersję wpisu, więc nie nadpisze po cichu zmian innej osoby.
+- **Uprawnienia po stronie serwera.** Kierowca nie dostaje stawek ani faktur w odpowiedzi API, a nie tylko ich nie widzi.
 
 Plany rozwoju: [TODO.md](TODO.md).
 
