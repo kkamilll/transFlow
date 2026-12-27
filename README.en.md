@@ -29,6 +29,8 @@ npm run setup    # creates .env and prints the admin password
 npm run dev      # http://localhost:3000
 ```
 
+The database starts empty. To begin with a sample company, set `SEED_DEMO=true` in `.env` before the first start.
+
 | Command | Description |
 | --- | --- |
 | `npm run build` and `npm start` | Production version with a server |
@@ -52,11 +54,19 @@ Server version only. Full list (e-mail, GPS, maps, backups): [`.env.example`](.e
 ## Deployment
 
 - **GitHub Pages:** set Settings → Pages → Source to **GitHub Actions**. Every push to `main` publishes a new version. No accounts, e-mails or GPS; the data stays in one browser.
-- **Server** (VPS with Docker and a domain, ports 80 and 443): needs a persistent disk, so serverless hosting is not enough.
+- **Server** (a VPS or a cloud virtual machine, e.g. AWS, Azure, Google Cloud, Hetzner, OVH; with Docker, a domain and open ports 80 and 443): needs a persistent disk, so serverless hosting is not enough.
 
 ```bash
 cp .env.example .env    # fill in DOMAIN, APP_PASSWORD and SESSION_SECRET
 docker compose up -d --build
+```
+
+In Docker the data is kept in the `transflow-data` volume, not in a folder next to the code. It survives rebuilding the containers, but `docker compose down -v` deletes it. To copy it to the server's disk:
+
+```bash
+docker compose stop app
+docker compose cp app:/app/data ./data-copy
+docker compose start app
 ```
 
 ## Security

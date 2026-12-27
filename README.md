@@ -29,6 +29,8 @@ npm run setup    # tworzy .env i pokazuje hasło konta admin
 npm run dev      # http://localhost:3000
 ```
 
+Baza jest na początku pusta. Żeby zacząć z przykładową firmą, przed pierwszym uruchomieniem ustaw w `.env` `SEED_DEMO=true`.
+
 | Komenda | Opis |
 | --- | --- |
 | `npm run build` i `npm start` | Wersja produkcyjna z serwerem |
@@ -59,7 +61,7 @@ Dotyczy tylko wersji serwerowej. Pełna lista (e-mail, GPS, mapy, kopie): [`.env
 
 **GitHub Pages:** w repozytorium ustaw Settings → Pages → Source: **GitHub Actions**. Każdy push na `main` publikuje nową wersję.
 
-**Serwer** (VPS z Dockerem i domeną, porty 80 i 443):
+**Serwer** (VPS lub maszyna wirtualna w chmurze, np. AWS, Azure, Google Cloud, Hetzner, OVH; z Dockerem, domeną i otwartymi portami 80 i 443):
 
 ```bash
 cp .env.example .env    # uzupełnij DOMAIN, APP_PASSWORD i SESSION_SECRET
@@ -68,9 +70,17 @@ docker compose up -d --build
 
 Caddy sam pobiera certyfikat HTTPS. Potrzebny jest trwały dysk, więc hosting serverless (np. Vercel) nie wystarczy.
 
+**Dane w Dockerze** są w wolumenie `transflow-data`, a nie w folderze obok kodu. Zostają po przebudowaniu kontenerów, ale `docker compose down -v` je usuwa. Kopia na dysk serwera:
+
+```bash
+docker compose stop app
+docker compose cp app:/app/data ./kopia-danych
+docker compose start app
+```
+
 **Przeniesienie danych z przeglądarki na serwer:** Ustawienia → Pobierz kopię, a na serwerze Ustawienia → Wczytaj kopię. Zdjęcia i dokumenty trzeba dodać ponownie.
 
-**Odtworzenie całej bazy z kontami:** zatrzymaj serwer, przenieś `data/transflow.db` w inne miejsce, skopiuj wybrany plik z `data/backups` jako `data/transflow_db.json` i uruchom serwer.
+**Odtworzenie całej bazy z kontami:** zatrzymaj serwer, przenieś `data/transflow.db` w inne miejsce, skopiuj wybrany plik z `data/backups` jako `data/transflow_db.json` i uruchom serwer. W Dockerze te pliki są w `/app/data`.
 
 ## Bezpieczeństwo
 
