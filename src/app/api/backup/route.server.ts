@@ -13,7 +13,7 @@ export const GET = route(async () =>
   new Response(JSON.stringify(await getDatabase(), null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="translogix_${today()}.json"`,
+      'Content-Disposition': `attachment; filename="transflow_${today()}.json"`,
       'Cache-Control': 'no-store',
     },
   }), OWNER);

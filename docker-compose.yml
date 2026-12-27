@@ -16,7 +16,7 @@ services:
       TZ: ${TZ:-Europe/Warsaw} # przypomnienia e-mail o 7:00 i kopie wg czasu lokalnego
       TRUST_PROXY: "true" # aplikacja dostępna tylko przez reverse proxy
     volumes:
-      - translogix-data:/app/data
+      - transflow-data:/app/data
 
   caddy:
     image: caddy:2-alpine
@@ -35,6 +35,6 @@ services:
       - caddy-config:/config
 
 volumes:
-  translogix-data:
+  transflow-data:
   caddy-data:
   caddy-config:

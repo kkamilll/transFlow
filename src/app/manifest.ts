@@ -6,8 +6,8 @@ export const dynamic = 'force-static';
 /** Installable app ("Add to home screen") — mainly for drivers on phones. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'TransLogix: zarządzanie flotą',
-    short_name: 'TransLogix',
+    name: 'TransFlow: zarządzanie flotą',
+    short_name: 'TransFlow',
     description: 'Flota, zlecenia, kierowcy, koszty i faktury firmy transportowej.',
     start_url: `${BASE_PATH}/`,
     scope: `${BASE_PATH}/`,

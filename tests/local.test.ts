@@ -46,9 +46,9 @@ describe('browser storage', () => {
     await expect(localRequest('/api/backup', 'POST', {})).rejects.toMatchObject({ status: 403 });
   });
   it('keeps unreadable data for recovery', async () => {
-    store.set('translogix:data', '{zepsute');
+    store.set('transflow:data', '{zepsute');
     await data();
-    expect(store.get('translogix:data:uszkodzone')).toBe('{zepsute');
+    expect(store.get('transflow:data:uszkodzone')).toBe('{zepsute');
   });
   it('reports full storage and unknown functions', async () => {
     await data();

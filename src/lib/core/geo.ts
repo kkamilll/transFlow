@@ -2,7 +2,7 @@ import type { LatLng } from '@/types/fleet';
 import { lookupCity } from '../cities';
 
 /** Browsers identify themselves; custom headers there would only trigger a CORS preflight. */
-export const SERVICE_HEADERS: HeadersInit = typeof window === 'undefined' ? { 'User-Agent': 'TransLogix-TMS/1.0' } : {};
+export const SERVICE_HEADERS: HeadersInit = typeof window === 'undefined' ? { 'User-Agent': 'TransFlow-TMS/1.0' } : {};
 
 const cache = new Map<string, LatLng | null>();
 

@@ -5,7 +5,9 @@ import { emptyDb, normalize } from '../core/db';
 import { demoData } from '../demo-data';
 
 export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
-export const DB_FILE = path.join(DATA_DIR, 'translogix_db.json');
+export const DB_FILE = path.join(DATA_DIR, 'transflow_db.json');
+/** File name used before the app was renamed; taken over on first start. */
+const OLD_DB_FILE = path.join(DATA_DIR, 'translogix_db.json');
 
 /** Demo data only when explicitly requested (always on in development). */
 const shouldSeed = () => process.env.SEED_DEMO === 'true' || (process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO !== 'false');
@@ -21,6 +23,7 @@ async function read(): Promise<DatabaseData> {
       console.error(`[db] Nie można odczytać bazy, kopia: ${backup}`, err);
       throw new Error('Database read error');
     }
+    if (await fs.rename(OLD_DB_FILE, DB_FILE).then(() => true, () => false)) return read();
     const initial = shouldSeed() ? normalize(demoData()) : emptyDb();
     await write(initial);
     return initial;

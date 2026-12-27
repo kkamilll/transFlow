@@ -16,8 +16,8 @@ import { clearFiles, getFile, putFile, removeFile } from './files';
  * data in localStorage, files in IndexedDB. There are no accounts: the role switch only previews
  * what each role would see and is not a security boundary.
  */
-const DATA_KEY = 'translogix:data';
-const ROLE_KEY = 'translogix:role';
+const DATA_KEY = 'transflow:data';
+const ROLE_KEY = 'transflow:role';
 
 function save(db: DatabaseData) {
   try {
@@ -94,7 +94,7 @@ export async function localRequest(path: string, method: Method, body?: unknown)
 /* ---- data management ---- */
 
 export async function exportBackup() {
-  return { blob: new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' }), name: `translogix_${today()}.json` };
+  return { blob: new Blob([JSON.stringify(load(), null, 2)], { type: 'application/json' }), name: `transflow_${today()}.json` };
 }
 
 export async function resetData(kind: 'demo' | 'empty') {

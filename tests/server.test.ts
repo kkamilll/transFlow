@@ -12,7 +12,7 @@ vi.mock('next/server', async (original) => ({ ...(await original<object>()), con
 
 const PASSWORD = 'haslo-testowe-1';
 const GPS_TOKEN = 'token-gps-do-testow-123456';
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'translogix-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transflow-'));
 vi.stubEnv('DATA_DIR', dir);
 vi.stubEnv('APP_PASSWORD', PASSWORD);
 vi.stubEnv('SESSION_SECRET', 's'.repeat(40));
@@ -147,7 +147,7 @@ describe('files', () => {
     const { file } = await res.json();
     const read = await get(file, admin);
     expect(read.headers.get('content-disposition')).toContain('attachment');
-    expect((await get('..%2Ftranslogix_db.json', admin)).status).toBe(404);
+    expect((await get('..%2Ftransflow_db.json', admin)).status).toBe(404);
 
     const d = await (await send('drivers', 'POST', f.driver, admin)).json();
     await send('users', 'POST', { login: 'kierowca', name: 'Jan', role: 'driver', driverId: d.id, password: 'haslo-kierowcy-1' }, admin);
@@ -169,12 +169,27 @@ describe('GPS', () => {
   });
 });
 
+describe('database file', () => {
+  it('takes over the file saved under the previous app name', async () => {
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), 'transflow-old-'));
+    fs.writeFileSync(path.join(other, 'translogix_db.json'), JSON.stringify({ vehicles: [{ id: 'stary' }] }));
+    vi.resetModules();
+    vi.stubEnv('DATA_DIR', other);
+    const { getDatabase } = await import('@/lib/server/db');
+    expect((await getDatabase()).vehicles.map((v) => v.id)).toEqual(['stary']);
+    expect(fs.readdirSync(other)).toEqual(['transflow_db.json']);
+    fs.rmSync(other, { recursive: true, force: true });
+    vi.stubEnv('DATA_DIR', dir);
+    vi.resetModules();
+  });
+});
+
 describe('import of a backup', () => {
   it('replaces company data, keeps accounts and saves the previous state', async () => {
     const { demoData } = await import('@/lib/demo-data');
     const res = await send('backup', 'POST', { ...demoData(), users: [{ id: 'x', login: 'intruz' }] }, admin);
     expect(res.status).toBe(200);
-    const db = JSON.parse(fs.readFileSync(path.join(dir, 'translogix_db.json'), 'utf-8'));
+    const db = JSON.parse(fs.readFileSync(path.join(dir, 'transflow_db.json'), 'utf-8'));
     expect(db.vehicles).toHaveLength(demoData().vehicles.length);
     expect(db.users.map((u: { login: string }) => u.login)).toEqual(expect.arrayContaining(['ewa', 'jan']));
     expect(JSON.stringify(db.users)).not.toContain('intruz');

@@ -38,7 +38,7 @@ export default function LoginPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-500 text-white">
             <Truck className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-xl font-semibold text-white">TransLogix</h1>
+          <h1 className="mt-4 text-xl font-semibold text-white">TransFlow</h1>
           <p className="mt-1 text-sm text-side-400">Zaloguj się do panelu firmy</p>
         </div>
         <form onSubmit={submit} className="rounded-2xl bg-surface p-6 shadow-xl">

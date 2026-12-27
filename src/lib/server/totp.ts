@@ -69,8 +69,8 @@ export function verifyTotp(secret: string, code: string, lastStep = -1): number 
 
 /** otpauth:// link and its QR code (SVG data URL) for the authenticator app. */
 export async function totpSetup(secret: string, account: string) {
-  const label = encodeURIComponent(`TransLogix:${account}`);
-  const uri = `otpauth://totp/${label}?secret=${secret}&issuer=TransLogix&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
+  const label = encodeURIComponent(`TransFlow:${account}`);
+  const uri = `otpauth://totp/${label}?secret=${secret}&issuer=TransFlow&algorithm=SHA1&digits=${DIGITS}&period=${STEP_SECONDS}`;
   const svg = await QRCode.toString(uri, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
   return { secret, uri, qr: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` };
 }

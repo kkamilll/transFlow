@@ -1,4 +1,4 @@
-# TransLogix
+# TransFlow
 
 [![CI](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/kkamilll/TransFlow/actions/workflows/ci.yml)
 
@@ -6,7 +6,7 @@ System TMS dla małej i średniej firmy transportowej: zlecenia, flota, kierowcy
 
 **[Demo](https://kkamilll.github.io/TransFlow/)**: działa w całości w przeglądarce, dane zostają na Twoim urządzeniu.
 
-![Pulpit TransLogix](docs/screenshot.png)
+![Pulpit TransFlow](docs/screenshot.png)
 
 ## Funkcje
 

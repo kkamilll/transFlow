@@ -1,5 +1,5 @@
 /** Uploaded photos and documents, kept in IndexedDB of this browser. */
-const DB = 'translogix-files';
+const DB = 'transflow-files';
 const STORE = 'files';
 
 let opening: Promise<IDBDatabase> | null = null;
