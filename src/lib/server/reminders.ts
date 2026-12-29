@@ -22,8 +22,8 @@ export function buildDigest(db: DatabaseData, force = false) {
     db.invoices.some((i) => !i.paidAt && i.dueDate === yesterday); // became overdue today
   if (!force && !trigger) return null;
 
-  const rows = urgent.map((d) => ({ text: `${d.title} — ${d.targetName}: ${formatDate(d.expiryDate)} (${daysLabel(d.daysRemaining)})`, red: d.daysRemaining <= 7 }));
-  const invRows = overdue.map((i) => `${i.number} — ${i.buyer.name}: ${i.totalGross.toFixed(2)} ${i.currency}, termin ${formatDate(i.dueDate)}`);
+  const rows = urgent.map((d) => ({ text: `${d.title} - ${d.targetName}: ${formatDate(d.expiryDate)} (${daysLabel(d.daysRemaining)})`, red: d.daysRemaining <= 7 }));
+  const invRows = overdue.map((i) => `${i.number} - ${i.buyer.name}: ${i.totalGross.toFixed(2)} ${i.currency}, termin ${formatDate(i.dueDate)}`);
   const issueRows = openIssues.map((i) => `${db.vehicles.find((v) => v.id === i.vehicleId)?.registration ?? '?'}: ${i.description}`);
 
   const section = (title: string, items: string[]) =>

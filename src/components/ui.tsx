@@ -65,7 +65,7 @@ export function Badge({ tone = 'gray', children }: { tone?: Tone; children: Reac
 
 /** Vehicle registration drawn as a number plate. */
 export function Plate({ children, large }: { children?: string; large?: boolean }) {
-  if (!children) return <span className="text-slate-400">—</span>;
+  if (!children) return <span className="text-slate-400">-</span>;
   return <span className={cn('plate', large && 'plate-lg')}><span>{children}</span></span>;
 }
 

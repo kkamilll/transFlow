@@ -55,7 +55,7 @@ export function UserForm({ user, data, onClose, onSaved }: FormProps & { user?: 
               <Select
                 value={u.driverId}
                 onChange={set('driverId')}
-                options={[{ value: '', label: '— wybierz —' }, ...data.drivers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))]}
+                options={[{ value: '', label: '- wybierz -' }, ...data.drivers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))]}
               />
             </Field>
           )}

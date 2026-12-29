@@ -3,7 +3,7 @@ import { BASE_PATH } from '@/lib/runtime';
 
 export const dynamic = 'force-static';
 
-/** Installable app ("Add to home screen") — mainly for drivers on phones. */
+/** Installable app ("Add to home screen") - mainly for drivers on phones. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'transFlow: zarządzanie flotą',

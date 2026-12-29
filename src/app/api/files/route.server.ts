@@ -3,7 +3,7 @@ import { attachmentFor, detectType, MAX_FILE_BYTES } from '@/lib/core/files';
 import { rememberUpload, storeFile, sweepOrphans } from '@/lib/server/files';
 import { route } from '@/lib/server/http';
 
-/** Per-user upload cap — one account (e.g. a lost driver phone) can't fill the disk. */
+/** Per-user upload cap - one account (e.g. a lost driver phone) can't fill the disk. */
 const UPLOADS_PER_HOUR = 100;
 const uploads = new Map<string, { count: number; resetAt: number }>();
 

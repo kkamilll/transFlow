@@ -106,7 +106,7 @@ function OrderCard({ order, data, open, onChanged }: { order: TransportOrder; da
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 py-3 text-sm">
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-400">Ładunek</dt>
-          <dd className="text-slate-800">{order.cargoDescription || '—'}{order.cargoWeightKg ? ` · ${order.cargoWeightKg.toLocaleString('pl-PL')} kg` : ''}</dd>
+          <dd className="text-slate-800">{order.cargoDescription || '-'}{order.cargoWeightKg ? ` · ${order.cargoWeightKg.toLocaleString('pl-PL')} kg` : ''}</dd>
         </div>
         <div>
           <dt className="text-[11px] uppercase tracking-wide text-slate-400">Pojazd</dt>

@@ -42,7 +42,7 @@ export const POST = route(
       }
     } else {
       const user = db.users.find((u) => u.login === login);
-      // checkPassword runs even for unknown logins — same timing either way
+      // checkPassword runs even for unknown logins - same timing either way
       const ok = checkPassword(password, user?.passwordHash);
       if (ok && user?.active) {
         uid = user.id;

@@ -1,7 +1,7 @@
 import type { LatLng } from '@/types/fleet';
 import { fold } from './text';
 
-/** Built-in coordinates for common PL/EU logistics hubs — resolved locally, no external request. */
+/** Built-in coordinates for common PL/EU logistics hubs - resolved locally, no external request. */
 const CITIES: Record<string, LatLng> = {
   warszawa: [52.2297, 21.0122], krakow: [50.0647, 19.945], lodz: [51.7592, 19.456], wroclaw: [51.1079, 17.0385],
   poznan: [52.4064, 16.9252], gdansk: [54.352, 18.6466], gdynia: [54.5189, 18.5305], szczecin: [53.4285, 14.5528],

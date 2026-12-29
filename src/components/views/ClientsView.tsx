@@ -46,7 +46,7 @@ export function ClientsView({ data, open, remove }: ViewProps) {
       cell: (c) => (
         <div className="min-w-0">
           <div className="truncate text-sm font-medium text-slate-900">{c.name}</div>
-          <div className="truncate text-xs text-slate-500">{[c.nip, c.address].filter(Boolean).join(' · ') || '—'}</div>
+          <div className="truncate text-xs text-slate-500">{[c.nip, c.address].filter(Boolean).join(' · ') || '-'}</div>
         </div>
       ),
     },
@@ -59,7 +59,7 @@ export function ClientsView({ data, open, remove }: ViewProps) {
             className: 'text-right',
             cell: (c: Client) => {
               const s = stats.get(c.id);
-              if (!s?.unpaid) return <span className="text-slate-400">—</span>;
+              if (!s?.unpaid) return <span className="text-slate-400">-</span>;
               return s.overdue ? <Badge tone="red">{s.unpaid.toLocaleString('pl-PL', { useGrouping: 'always' })} · po terminie</Badge> : <span className="tabular-nums">{s.unpaid.toLocaleString('pl-PL', { useGrouping: 'always' })}</span>;
             },
           },

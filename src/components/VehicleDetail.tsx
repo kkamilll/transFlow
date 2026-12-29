@@ -83,10 +83,10 @@ export function VehicleDetail({
     ['Typ', vehicleType[vehicle.type] ?? vehicle.type],
     ['Rok', vehicle.year],
     ['Przebieg', `${(vehicle.mileage ?? 0).toLocaleString('pl-PL')} km`],
-    ['VIN', <span key="vin" className="font-mono text-xs">{vehicle.vin || '—'}</span>],
-    ['Kierowca', driver ? `${driver.firstName} ${driver.lastName}` : '—'],
-    ['Naczepa', trailer ? `${trailer.registration} · ${trailer.brand}` : '—'],
-    ['Ubezpieczyciel OC', vehicle.ocInsurer || '—'],
+    ['VIN', <span key="vin" className="font-mono text-xs">{vehicle.vin || '-'}</span>],
+    ['Kierowca', driver ? `${driver.firstName} ${driver.lastName}` : '-'],
+    ['Naczepa', trailer ? `${trailer.registration} · ${trailer.brand}` : '-'],
+    ['Ubezpieczyciel OC', vehicle.ocInsurer || '-'],
     ...(gps
       ? [[
           'Pozycja GPS',
@@ -138,7 +138,7 @@ export function VehicleDetail({
           ['Przychód', formatCurrency(revenue)],
           ['Koszty', formatCurrency(cost)],
           ['Wynik', formatCurrency(revenue - cost)],
-          ['Spalanie', l100 ? `${l100.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l/100` : '—'],
+          ['Spalanie', l100 ? `${l100.toLocaleString('pl-PL', { maximumFractionDigits: 1 })} l/100` : '-'],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg bg-slate-50 px-3 py-2.5">
             <div className="text-xs text-slate-500">{label}</div>

@@ -91,7 +91,7 @@ export function InvoiceForm({ data, order, onClose, onSaved }: FormProps & { dat
         )}
         <FormSection title="Nabywca">
           <Field label="Klient z listy" className="sm:col-span-2">
-            <Select value={f.clientId} onChange={(e) => pickClient(e.target.value)} options={[{ value: '', label: '— wpisz ręcznie —' }, ...data.clients.map((c) => ({ value: c.id, label: c.name }))]} />
+            <Select value={f.clientId} onChange={(e) => pickClient(e.target.value)} options={[{ value: '', label: '- wpisz ręcznie -' }, ...data.clients.map((c) => ({ value: c.id, label: c.name }))]} />
           </Field>
           <Field label="Nazwa *" className="sm:col-span-2"><Input value={f.buyerName} onChange={set('buyerName')} /></Field>
           <Field label="NIP / VAT UE"><Input value={f.buyerNip} onChange={set('buyerNip')} /></Field>

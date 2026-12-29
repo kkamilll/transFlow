@@ -2,13 +2,13 @@ services:
   app:
     build:
       context: .
-      args: # wartości wkompilowane w kod klienta (mapa) — z pliku .env
+      args: # wartości wkompilowane w kod klienta (mapa) - z pliku .env
         NEXT_PUBLIC_MAP_TILES_LIGHT: ${NEXT_PUBLIC_MAP_TILES_LIGHT:-}
         NEXT_PUBLIC_MAP_TILES_DARK: ${NEXT_PUBLIC_MAP_TILES_DARK:-}
         NEXT_PUBLIC_MAP_ATTRIBUTION: ${NEXT_PUBLIC_MAP_ATTRIBUTION:-}
     restart: unless-stopped
     expose:
-      - "3000" # tylko w sieci Dockera — z zewnątrz wyłącznie przez Caddy (HTTPS)
+      - "3000" # tylko w sieci Dockera - z zewnątrz wyłącznie przez Caddy (HTTPS)
     env_file: .env
     environment:
       NODE_ENV: production

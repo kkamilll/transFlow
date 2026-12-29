@@ -13,7 +13,7 @@ type Setup = { secret: string; uri: string; qr: string };
 const codeInput = { inputMode: 'numeric' as const, autoComplete: 'one-time-code', maxLength: 6, placeholder: '123456' };
 const onlyDigits = (v: string) => v.replace(/\D/g, '').slice(0, 6);
 
-/** Own password and two-step login — available to every role. */
+/** Own password and two-step login - available to every role. */
 export function AccountForm({ data, onClose, onSaved }: { data: ClientData; onClose: () => void; onSaved: () => void }) {
   const isAdmin = data.me.id === 'admin';
   const twoFactor = !!data.me.twoFactor;

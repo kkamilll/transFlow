@@ -21,7 +21,7 @@ function check(db: { users: User[]; drivers: { id: string }[] }, input: Input) {
 export const POST = route(async (req) => {
   const input = await body(req, userSchema);
   if (!input.password) fail(400, 'Hasło: min. 10 znaków');
-  const passwordHash = hashPassword(input.password); // slow (scrypt) — outside the DB lock
+  const passwordHash = hashPassword(input.password); // slow (scrypt) - outside the DB lock
   return mutate((db) => {
     check(db, input);
     const user: User = {

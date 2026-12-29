@@ -145,7 +145,7 @@ export default function RouteMapInner({ orders, vehicles, drivers, selectedId, o
       <div className="min-w-44 font-sans text-xs leading-5">
         <div className="font-semibold">{o.loadingPlace} → {o.unloadingPlace}</div>
         <div className="text-slate-500">{o.orderNumber} · {lookup(orderStatus, o.status).label}</div>
-        <div>{formatDate(o.loadingDate)} – {formatDate(o.unloadingDate)}</div>
+        <div>{formatDate(o.loadingDate)} - {formatDate(o.unloadingDate)}</div>
         {o.route && <div>{o.route.distanceKm.toLocaleString('pl-PL')} km · ok. {formatDuration(o.route.durationH)} jazdy{perKm ? ` · ${perKm}` : ''}</div>}
         {v && <div>{v.registration}{d ? ` · ${d.firstName} ${d.lastName}` : ''}</div>}
         {o.status === 'in_transit' && <div className="text-slate-500">{gpsLabel(o)}</div>}

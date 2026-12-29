@@ -4,7 +4,7 @@ import { route } from '@/lib/server/http';
 import { mailEnabled } from '@/lib/server/mailer';
 import { sendDigest } from '@/lib/server/reminders';
 
-/** Sends the current digest right away (owner only) — to check SMTP settings. */
+/** Sends the current digest right away (owner only) - to check SMTP settings. */
 export const POST = route(async () => {
   if (!mailEnabled()) fail(400, 'Ustaw SMTP_HOST (i dane logowania) w pliku .env');
   const db = await getDatabase();

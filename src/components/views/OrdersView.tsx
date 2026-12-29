@@ -92,7 +92,7 @@ export function OrdersView({ data, open, remove, onChanged }: ViewProps & { onCh
             <span className="text-slate-500">{formatDuration(o.route.durationH)}</span>
           </div>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-slate-400">-</span>
         ),
     },
     {

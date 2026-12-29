@@ -40,9 +40,9 @@ export function VehicleForm({ vehicle, data, onClose, onSaved }: FormProps & { v
   const { values: v, set, setValues, submit, error, saving } = useForm<Partial<Vehicle>>(vehicle ? { ...vehicle } : blank());
 
   const takenTrailers = new Set(data.vehicles.filter((x) => x.id !== vehicle?.id).map((x) => x.assignedTrailerId));
-  const driverOptions = [{ value: '', label: '— brak —' }, ...data.drivers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))];
+  const driverOptions = [{ value: '', label: '- brak -' }, ...data.drivers.map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` }))];
   const trailerOptions = [
-    { value: '', label: '— brak —' },
+    { value: '', label: '- brak -' },
     ...data.trailers.filter((t) => !takenTrailers.has(t.id)).map((t) => ({ value: t.id, label: `${t.registration} · ${t.brand}` })),
   ];
 

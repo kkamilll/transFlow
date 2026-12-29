@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 if (existsSync('.env')) {
-  console.log('Plik .env już istnieje — nic nie zmieniono.');
+  console.log('Plik .env już istnieje - nic nie zmieniono.');
   process.exit(0);
 }
 const password = randomBytes(12).toString('base64url');

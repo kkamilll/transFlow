@@ -34,7 +34,7 @@ export function proxy(req: NextRequest) {
   if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
 
   if (!verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value)) {
-    if (isApi) return NextResponse.json({ error: 'Sesja wygasła — zaloguj się ponownie' }, { status: 401 });
+    if (isApi) return NextResponse.json({ error: 'Sesja wygasła - zaloguj się ponownie' }, { status: 401 });
     return NextResponse.redirect(new URL('/login', req.url));
   }
 

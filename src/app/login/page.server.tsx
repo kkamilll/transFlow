@@ -20,7 +20,7 @@ export default function LoginPage() {
     try {
       const res = await api<{ twoFactor?: boolean }>('/api/auth/login', 'POST', { login: login.trim().toLowerCase(), password, code });
       if (res.twoFactor) {
-        setNeedCode(true); // password OK — now the code from the authenticator app
+        setNeedCode(true); // password OK - now the code from the authenticator app
         setLoading(false);
         return;
       }

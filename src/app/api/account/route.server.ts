@@ -33,7 +33,7 @@ export const POST = route(async (req, me) => {
       limited();
       await checkCurrent(input.current);
       if (input.password === input.current) fail(400, 'Nowe hasło musi być inne niż obecne');
-      const passwordHash = hashPassword(input.password); // slow (scrypt) — outside the DB lock
+      const passwordHash = hashPassword(input.password); // slow (scrypt) - outside the DB lock
       const version = await mutate((db) => {
         const u = db.users.find((x) => x.id === me.id);
         if (!u) fail(404, 'Konto nie istnieje');

@@ -39,7 +39,7 @@ export function FleetView({ data, open, remove }: ViewProps) {
         const t = trailers.find((x) => x.id === v.assignedTrailerId);
         return (
           <div className="leading-tight">
-            {d ? <div className="text-slate-700">{d.firstName} {d.lastName}</div> : <div className="text-slate-400">—</div>}
+            {d ? <div className="text-slate-700">{d.firstName} {d.lastName}</div> : <div className="text-slate-400">-</div>}
             {t && <div className="text-xs text-slate-500">naczepa {t.registration}</div>}
           </div>
         );

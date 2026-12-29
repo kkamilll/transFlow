@@ -99,9 +99,9 @@ export const roleLabel: Record<Role, string> = {
   driver: 'Kierowca',
 };
 
-/** Safe lookup — unknown values (e.g. from old data) render as a neutral badge instead of crashing. */
+/** Safe lookup - unknown values (e.g. from old data) render as a neutral badge instead of crashing. */
 export function lookup(map: Record<string, { label: string; tone: Tone }>, key: string | undefined) {
-  return map[key ?? ''] ?? { label: key || '—', tone: 'gray' as Tone };
+  return map[key ?? ''] ?? { label: key || '-', tone: 'gray' as Tone };
 }
 
 export function toOptions<K extends string>(map: Record<K, string | { label: string }>) {

@@ -48,11 +48,11 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
   const conflicts = conflictingOrders({ ...o, id: order?.id }, data.orders);
 
   const vehicleOptions = [
-    { value: '', label: '— nieprzydzielone —' },
+    { value: '', label: '- nieprzydzielone -' },
     ...data.vehicles.filter((v) => v.status !== 'out_of_service' || v.id === o.assignedVehicleId).map((v) => ({ value: v.id, label: `${v.registration} · ${v.brand} ${v.model}` })),
   ];
   const driverOptions = [
-    { value: '', label: '— nieprzydzielony —' },
+    { value: '', label: '- nieprzydzielony -' },
     ...data.drivers.filter((d) => d.status === 'active' || d.id === o.assignedDriverId).map((d) => ({ value: d.id, label: `${d.firstName} ${d.lastName}` })),
   ];
 
@@ -133,7 +133,7 @@ export function OrderForm({ order, copyOf, data, open, onClose, onSaved }: FormP
           <div className="mb-5 grid grid-cols-3 gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm">
             <div><div className="text-xs text-slate-500">Dystans</div><div className="font-semibold tabular-nums text-slate-900">{order.route.distanceKm.toLocaleString('pl-PL')} km</div></div>
             <div><div className="text-xs text-slate-500">Czas jazdy</div><div className="font-semibold tabular-nums text-slate-900">{formatDuration(order.route.durationH)}</div></div>
-            <div><div className="text-xs text-slate-500">Stawka / km</div><div className="font-semibold tabular-nums text-slate-900">{ratePerKm(order) ?? '—'}</div></div>
+            <div><div className="text-xs text-slate-500">Stawka / km</div><div className="font-semibold tabular-nums text-slate-900">{ratePerKm(order) ?? '-'}</div></div>
           </div>
         )}
         <FormSection title="Klient">

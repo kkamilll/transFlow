@@ -18,7 +18,7 @@ export function CostsView({ data, open, remove }: ViewProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const { costs, vehicles, orders, drivers } = data;
   const enteredBy = (c: CostRecord) => { const d = drivers.find((x) => x.id === c.driverId); return d && `wpisał(a) ${d.firstName} ${d.lastName}`; };
-  const reg = (id: string) => vehicles.find((v) => v.id === id)?.registration ?? '—';
+  const reg = (id: string) => vehicles.find((v) => v.id === id)?.registration ?? '-';
   const month = today().slice(0, 7);
   const thisMonth = costs.filter((c) => c.date.startsWith(month));
   const sum = (list: CostRecord[]) => list.reduce((s, c) => s + c.amount, 0);
@@ -46,14 +46,14 @@ export function CostsView({ data, open, remove }: ViewProps) {
             {costCategory[c.category] ?? c.category} · {reg(c.vehicleId)}
           </div>
           <div className="truncate text-xs text-slate-500">
-            {[c.description, c.orderId && orders.find((o) => o.id === c.orderId)?.orderNumber, enteredBy(c)].filter(Boolean).join(' · ') || '—'}
+            {[c.description, c.orderId && orders.find((o) => o.id === c.orderId)?.orderNumber, enteredBy(c)].filter(Boolean).join(' · ') || '-'}
           </div>
         </div>
       ),
     },
     { header: 'Data', sort: (c) => c.date, cell: (c) => <span className="tabular-nums text-slate-700">{formatDate(c.date)}</span> },
-    { header: 'Litry', cell: (c) => (c.liters ? <span className="tabular-nums">{c.liters.toLocaleString('pl-PL')} l</span> : <span className="text-slate-400">—</span>), hideOnMobile: true },
-    { header: 'Licznik', cell: (c) => (c.mileage ? <span className="tabular-nums">{c.mileage.toLocaleString('pl-PL')} km</span> : <span className="text-slate-400">—</span>), hideOnMobile: true },
+    { header: 'Litry', cell: (c) => (c.liters ? <span className="tabular-nums">{c.liters.toLocaleString('pl-PL')} l</span> : <span className="text-slate-400">-</span>), hideOnMobile: true },
+    { header: 'Licznik', cell: (c) => (c.mileage ? <span className="tabular-nums">{c.mileage.toLocaleString('pl-PL')} km</span> : <span className="text-slate-400">-</span>), hideOnMobile: true },
     { header: 'Netto', sort: (c) => c.amount, className: 'text-right', cell: (c) => <span className="font-semibold tabular-nums text-slate-900">{formatCurrency(c.amount)}</span> },
   ];
 

@@ -15,7 +15,7 @@ export function plural(n: number, one: string, few: string, many: string) {
 }
 
 export function daysLabel(days: number): string {
-  if (days >= 9999) return '—';
+  if (days >= 9999) return '-';
   if (days < 0) return `${plural(-days, 'dzień', 'dni', 'dni')} po terminie`;
   if (days === 0) return 'dziś';
   if (days === 1) return 'jutro';

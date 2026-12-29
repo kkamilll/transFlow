@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# app data (database, files, backups) — never commit
+# app data (database, files, backups) - never commit
 /data
 !.env.example
 

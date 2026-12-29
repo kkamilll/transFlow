@@ -61,7 +61,7 @@ export function vehicleResults(data: FinanceData): VehicleResult[] {
 export const compactPln = (n: number) =>
   Math.abs(n) >= 1000 ? `${(n / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 })} tys.` : `${Math.round(n)}`;
 
-/** Rate per kilometre, e.g. "4,12 zł/km" — null without a road distance. */
+/** Rate per kilometre, e.g. "4,12 zł/km" - null without a road distance. */
 export function ratePerKm(o: TransportOrder): string | null {
   if (!o.route?.distanceKm) return null;
   const v = o.rate / o.route.distanceKm;

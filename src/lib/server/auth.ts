@@ -28,7 +28,7 @@ function config(): { password: string; secret: string } | null {
   }
 
   if (!warned) {
-    console.warn(`[auth] Brak APP_PASSWORD/SESSION_SECRET — tryb deweloperski, login "admin", hasło: "${DEV_PASSWORD}".`);
+    console.warn(`[auth] Brak APP_PASSWORD/SESSION_SECRET - tryb deweloperski, login "admin", hasło: "${DEV_PASSWORD}".`);
     warned = true;
   }
   return { password: password || DEV_PASSWORD, secret: secret && secret.length >= 32 ? secret : DEV_SECRET };
@@ -122,7 +122,7 @@ export function cookieOptions(req: { headers: Headers; nextUrl: URL }) {
 const attempts = new Map<string, { count: number; resetAt: number }>();
 const WINDOW_MS = 15 * 60 * 1000;
 const PER_CLIENT = 10; // attempts per client IP
-const GLOBAL = 300; // all clients together — caps guessing even if IPs are spoofed/rotated
+const GLOBAL = 300; // all clients together - caps guessing even if IPs are spoofed/rotated
 const PER_ACCOUNT = 10; // password / code checks inside the app (password change, 2FA)
 
 function hit(key: string, max: number, now: number) {
@@ -138,7 +138,7 @@ function hit(key: string, max: number, now: number) {
 
 /**
  * Client IP for rate limiting. X-Forwarded-For is only trusted behind a reverse proxy
- * (TRUST_PROXY=true) — otherwise anyone could fake it. The LAST entry is the one added by our
+ * (TRUST_PROXY=true) - otherwise anyone could fake it. The LAST entry is the one added by our
  * proxy (earlier ones come from the client). X-Real-IP is only a fallback: Caddy does not set it,
  * so a client-sent value would pass through untouched and allow bypassing the per-IP limit.
  */

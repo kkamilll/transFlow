@@ -218,7 +218,7 @@ export interface CostRecord {
   category: CostCategory;
   amount: number;
   liters?: number; // fuel only
-  mileage?: number; // odometer at refuelling — used for consumption
+  mileage?: number; // odometer at refuelling - used for consumption
   fullTank?: boolean;
   description?: string;
   driverId?: string; // entered by this driver, who may see and correct it
@@ -283,7 +283,7 @@ export interface Session {
   driverId?: string;
 }
 
-/** User as sent to the client — never contains the password hash. */
+/** User as sent to the client - never contains the password hash. */
 export interface PublicUser {
   id: string;
   login: string;
@@ -302,7 +302,7 @@ export interface User extends Omit<PublicUser, 'twoFactor'> {
   tokenVersion: number;
   /** base32 TOTP secret when two-step login is on */
   totpSecret?: string;
-  /** last accepted TOTP time step — a code cannot be reused */
+  /** last accepted TOTP time step - a code cannot be reused */
   totpLastStep?: number;
 }
 
