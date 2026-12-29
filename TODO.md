@@ -8,7 +8,7 @@ Kroki: [docs/hosting.md](docs/hosting.md).
 - [ ] Na serwerze kopiować katalog `data/` także poza ten serwer
 - [ ] Do użytku firmowego: kafelki mapy od dostawcy z kluczem (np. MapTiler) i własny serwer tras OSRM. Publiczne serwery OpenStreetMap i OSRM są do małego ruchu
 
-## Do poprawy
+## Znane ograniczenia
 
 - [ ] Zdjęcia i dokumenty w pobieranej kopii danych (teraz kopia zawiera same dane)
 - [ ] Kurs EUR z NBP z dnia dostawy zamiast stałego 4,30 zł w podsumowaniach
@@ -16,7 +16,7 @@ Kroki: [docs/hosting.md](docs/hosting.md).
 - [ ] Wylogowanie unieważniające sesję po stronie serwera
 - [ ] CSP z nonce zamiast `unsafe-inline`
 
-## Pomysły na później
+## Pomysły
 
 - [ ] Integracja z KSeF i faktury korygujące
 - [ ] Zlecenia z wieloma punktami załadunku i rozładunku
