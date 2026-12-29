@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { DatabaseData } from '@/types/fleet';
+import type { DatabaseData, User } from '@/types/fleet';
 import { emptyDb, normalize } from '../core/db';
 import { demoData } from '../demo-data';
 
@@ -28,6 +28,7 @@ const TABLES = `
     PRIMARY KEY (collection, id)
   ) STRICT, WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS singletons (name TEXT PRIMARY KEY, data TEXT NOT NULL) STRICT;
+  CREATE TABLE IF NOT EXISTS revoked_sessions (sid TEXT PRIMARY KEY, expires INTEGER NOT NULL) STRICT;
 `;
 
 type Collection = { [K in keyof DatabaseData]: DatabaseData[K] extends { id: string }[] ? K : never }[keyof DatabaseData];
@@ -43,7 +44,7 @@ let connection: DatabaseSync | null = null;
 
 function connect(): DatabaseSync {
   if (connection) return connection;
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
   fs.closeSync(fs.openSync(DB_FILE, 'a', 0o600)); // password hashes inside: readable by this user only
   const sql = new DatabaseSync(DB_FILE);
   try {
@@ -124,6 +125,21 @@ function write(sql: DatabaseSync, db: DatabaseData, stored: Stored) {
 }
 
 export const getDatabase = async (): Promise<DatabaseData> => read(connect()).db;
+
+/** One account, without reading the whole database: needed on every request. */
+export function getUser(id: string): User | undefined {
+  const row = connect().prepare("SELECT data FROM records WHERE collection = 'users' AND id = ?").get(id) as { data: string } | undefined;
+  return row && (JSON.parse(row.data) as User);
+}
+
+/** Logged-out sessions are remembered until they would have expired anyway. */
+export function revokeSession(sid: string, expires: number) {
+  const sql = connect();
+  sql.prepare('DELETE FROM revoked_sessions WHERE expires < ?').run(Math.floor(Date.now() / 1000));
+  sql.prepare('INSERT OR IGNORE INTO revoked_sessions (sid, expires) VALUES (?, ?)').run(sid, expires);
+}
+
+export const isSessionRevoked = (sid: string) => !!connect().prepare('SELECT 1 FROM revoked_sessions WHERE sid = ?').get(sid);
 
 /** Read-modify-write in one transaction; nothing is saved when `fn` throws. Its result is passed through. */
 export async function mutate<T>(fn: (db: DatabaseData) => T): Promise<T> {

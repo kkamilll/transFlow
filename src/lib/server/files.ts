@@ -29,7 +29,7 @@ export function isRecentUploadBy(name: string, userId: string): boolean {
 export async function storeFile(buf: Buffer, ext: Ext): Promise<string> {
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
   const name = `${randomUUID()}.${ext}`;
-  await fs.writeFile(path.join(UPLOAD_DIR, name), buf, { flag: 'wx' });
+  await fs.writeFile(path.join(UPLOAD_DIR, name), buf, { flag: 'wx', mode: 0o600 });
   return name;
 }
 

@@ -110,6 +110,30 @@ describe('accounts', () => {
   });
 });
 
+describe('logout', () => {
+  it('ends the session on the server, but only this one', async () => {
+    const first = cookieOf(await login({ login: 'admin', password: PASSWORD }));
+    const second = cookieOf(await login({ login: 'admin', password: PASSWORD }));
+    expect(first).not.toBe(second);
+    await send('auth/logout', 'POST', {}, first);
+    expect((await send('data', 'GET', undefined, first)).status).toBe(401); // e.g. a copied cookie
+    expect((await send('data', 'GET', undefined, second)).status).toBe(200);
+    expect((await send('auth/logout', 'POST', {}, 'tl_session=podrobiona')).status).toBe(200);
+  });
+});
+
+describe('exported backup', () => {
+  it('contains company data, but no accounts, password hashes or 2FA secrets', async () => {
+    const { getDatabase, mutate } = await import('@/lib/server/db');
+    await mutate((db) => void (db.meta.adminTotp = { secret: 'A'.repeat(32), lastStep: 1 }));
+    const text = await (await send('backup', 'GET', undefined, admin)).text();
+    await mutate((db) => void (db.meta.adminTotp = undefined));
+    expect((await getDatabase()).users.length).toBeGreaterThan(0);
+    expect(text).not.toMatch(/passwordHash|totpSecret|adminTotp|scrypt/);
+    expect((await send('backup', 'POST', JSON.parse(text), admin)).status).toBe(200); // still importable
+  });
+});
+
 describe('request limits', () => {
   it('refuses invalid and oversized bodies', async () => {
     const { POST } = await api('vehicles');
@@ -169,6 +193,10 @@ describe('GPS', () => {
     expect(await (await gps({ at: '2026-01-02T10:00:00Z' })).json()).toEqual({ updated: 1, unknown: [] });
     expect((await (await gps({ at: '2026-01-01T10:00:00Z' })).json()).updated).toBe(0);
     expect((await (await gps({ registration: 'XX' })).json()).unknown).toEqual(['XX']);
+    // a tracker's clock may be slightly fast; a date far ahead would block all later readings
+    const ahead = (ms: number) => new Date(Date.now() + ms).toISOString();
+    expect((await (await gps({ at: ahead(3_600_000) })).json()).updated).toBe(0);
+    expect((await (await gps({ at: ahead(20_000) })).json()).updated).toBe(1);
   });
 });
 
@@ -233,6 +261,6 @@ describe('import of a backup', () => {
     expect(db.vehicles).toHaveLength(demoData().vehicles.length);
     expect(db.users.map((u) => u.login)).toEqual(expect.arrayContaining(['ewa', 'jan']));
     expect(JSON.stringify(db.users)).not.toContain('intruz');
-    expect(fs.readdirSync(path.join(dir, 'backups'))).toHaveLength(1);
+    expect(fs.readdirSync(path.join(dir, 'backups')).length).toBeGreaterThan(0);
   });
 });

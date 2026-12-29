@@ -8,9 +8,12 @@ import { today } from '@/lib/dates';
 const OWNER = { roles: ['owner' as const] };
 const MAX_IMPORT = 20 * 1024 * 1024;
 
-/** Full database export, in the same format as the daily copies in data/backups. */
+/**
+ * Company data for download. Accounts and 2FA secrets stay on the server (import ignores them anyway);
+ * complete copies are in data/backups.
+ */
 export const GET = route(async () =>
-  new Response(JSON.stringify(await getDatabase(), null, 2), {
+  new Response(JSON.stringify({ ...(await getDatabase()), users: [], meta: {} }, null, 2), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Disposition': `attachment; filename="transflow_${today()}.json"`,

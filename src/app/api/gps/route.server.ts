@@ -1,11 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { mutate } from '@/lib/server/db';
-import { nowIso } from '@/lib/core/db';
 import { fail } from '@/lib/core/errors';
 import { gpsSchema } from '@/lib/core/schemas';
 import { body, route } from '@/lib/server/http';
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
+
+/** Tracker clocks may be slightly fast; anything further ahead is a wrong date and would block later readings. */
+const CLOCK_SKEW_MS = 2 * 60 * 1000;
 
 /** Bearer token from GPS_TOKEN (min. 24 chars). Disabled when not set. */
 function authorized(header: string | null) {
@@ -36,8 +38,10 @@ export const POST = route(
           unknown.push(p.vehicleId ?? p.registration!);
           continue;
         }
-        const at = p.at ? new Date(p.at).toISOString() : nowIso();
-        if (at > nowIso() || (v.position && v.position.at >= at)) continue; // ignore future/older readings
+        const now = Date.now();
+        const reported = p.at ? Date.parse(p.at) : now;
+        const at = new Date(Math.min(reported, now)).toISOString();
+        if (reported > now + CLOCK_SKEW_MS || (v.position && v.position.at >= at)) continue; // ignore future/older readings
         v.position = { lat: p.lat, lng: p.lng, speedKmh: p.speedKmh, at };
         updated++;
       }

@@ -70,11 +70,14 @@ export function checkPassword(password: string, stored: string | undefined): boo
   return !!stored && expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-/* ---- session token: <userId>.<tokenVersion>.<exp>.<signature> ---- */
+/* ---- session token: <userId>.<tokenVersion>.<exp>.<sessionId>.<signature> ---- */
 
 export interface SessionClaims {
   uid: string;
   ver: number;
+  /** Random id of this sign-in, so logging out can end just this session. */
+  sid: string;
+  exp: number;
 }
 
 const UID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -84,23 +87,23 @@ export function createSessionToken(uid: string, ver: number): string {
   const cfg = config();
   if (!cfg) throw new Error('Auth not configured');
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const payload = `${uid}.${ver}.${exp}`;
+  const payload = `${uid}.${ver}.${exp}.${randomBytes(12).toString('base64url')}`;
   return `${payload}.${sign(payload, cfg.secret)}`;
 }
 
-/** Checks signature and expiry only. Whether the user still exists / is active is checked per request (http.ts). */
+/** Checks signature and expiry only. Logged-out sessions and inactive users are checked per request (session.ts). */
 export function verifySessionToken(token: string | undefined): SessionClaims | null {
   const cfg = config();
   if (!cfg || !token) return null;
   const parts = token.split('.');
-  if (parts.length !== 4) return null;
-  const [uid, ver, exp, sig] = parts;
-  if (!UID.test(uid) || !DIGITS.test(ver) || !DIGITS.test(exp)) return null;
+  if (parts.length !== 5) return null;
+  const [uid, ver, exp, sid, sig] = parts;
+  if (!UID.test(uid) || !UID.test(sid) || !DIGITS.test(ver) || !DIGITS.test(exp)) return null;
   if (Number(exp) < Date.now() / 1000) return null;
-  const expected = Buffer.from(sign(`${uid}.${ver}.${exp}`, cfg.secret));
+  const expected = Buffer.from(sign(`${uid}.${ver}.${exp}.${sid}`, cfg.secret));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  return { uid, ver: Number(ver) };
+  return { uid, ver: Number(ver), sid, exp: Number(exp) };
 }
 
 /**
