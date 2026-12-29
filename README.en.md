@@ -51,7 +51,7 @@ Server version only. Full list (e-mail, GPS, maps, backups): [`.env.example`](.e
 | `DOMAIN` | Domain for which Caddy obtains a certificate |
 | `DATA_DIR` | Directory for the database, files and backups, `data` by default |
 
-## Deployment
+## Hosting
 
 - **GitHub Pages:** set Settings → Pages → Source to **GitHub Actions**. Every push to `main` publishes a new version. No accounts, e-mails or GPS; the data stays in one browser.
 - **Server** (a VPS or a cloud virtual machine, e.g. AWS, Azure, Google Cloud, Hetzner, OVH; with Docker, a domain and open ports 80 and 443): needs a persistent disk, so serverless hosting is not enough.
@@ -68,6 +68,8 @@ docker compose stop app
 docker compose cp app:/app/data ./data-copy
 docker compose start app
 ```
+
+Step by step (in Polish): [docs/hosting.md](docs/hosting.md).
 
 ## Security
 

@@ -1,6 +1,8 @@
 # TODO
 
-## Publikacja
+## Hosting
+
+Kroki: [docs/hosting.md](docs/hosting.md).
 
 - [ ] Przed użyciem na serwerze: własna domena, `.env`, włączone logowanie dwuetapowe konta admin
 - [ ] Na serwerze kopiować katalog `data/` także poza ten serwer
