@@ -1,29 +1,17 @@
 # TODO
 
-## Hosting
+## Funkcje
 
-Kroki: [docs/hosting.md](docs/hosting.md).
+- [ ] Zlecenia z wieloma punktami załadunku i rozładunku
+- [ ] Korekty faktur i wysyłka do KSeF
+- [ ] Praca bez internetu w panelu kierowcy
+- [ ] Śledzenie GPS: historia przejazdu i szacowany czas dojazdu
 
-- [ ] Przed użyciem na serwerze: własna domena, `.env`, włączone logowanie dwuetapowe konta admin
-- [ ] Na serwerze kopiować katalog `data/` także poza ten serwer
-- [ ] Do użytku firmowego: kafelki mapy od dostawcy z kluczem (np. MapTiler) i własny serwer tras OSRM. Publiczne serwery OpenStreetMap i OSRM są do małego ruchu
+## Do poprawy
 
-## Znane ograniczenia
-
-- [ ] Zdjęcia i dokumenty w pobieranej kopii danych (teraz kopia zawiera same dane)
-- [ ] Kurs EUR z NBP z dnia dostawy zamiast stałego 4,30 zł w podsumowaniach
 - [ ] Kwota VAT w złotych na fakturach w euro
-- [ ] Wylogowanie unieważniające sesję po stronie serwera
+- [ ] Kurs EUR z NBP w podsumowaniach zamiast stałego 4,30 zł
+- [ ] Zdjęcia i dokumenty w pobieranej kopii danych
 - [ ] CSP z nonce zamiast `unsafe-inline`
 
-## Pomysły
-
-- [ ] Integracja z KSeF i faktury korygujące
-- [ ] Zlecenia z wieloma punktami załadunku i rozładunku
-- [ ] Mapa wektorowa (MapLibre) i trasy dla ciężarówek z ograniczeniami oraz opłatami
-- [ ] Śledzenie GPS: historia przejazdu i szacowany czas dojazdu
-- [ ] Czas pracy kierowców i odczyt tachografu
-- [ ] Powiadomienia push o nowych zleceniach i terminach
-- [ ] Praca bez internetu w panelu kierowcy
-- [ ] PostgreSQL przy wielu firmach lub kilku instancjach serwera
-- [ ] Wersja angielska
+Hosting i baza danych: [README](README.md#hosting).

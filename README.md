@@ -53,17 +53,18 @@ Dotyczy tylko wersji serwerowej. Pełna lista (e-mail, GPS, mapy, kopie): [`.env
 
 ## Hosting
 
-| | GitHub Pages | Serwer |
-| --- | --- | --- |
-| Dane | w przeglądarce, na jednym urządzeniu | wspólne, SQLite w katalogu `data/` |
-| Konta i hasła | brak, role tylko do podglądu | tak, z logowaniem dwuetapowym |
-| E-maile, GPS, kopie automatyczne | brak | tak |
+| | Gdzie | Baza | Co trzeba zrobić |
+| --- | --- | --- | --- |
+| **Teraz** | GitHub Pages (demo) | w przeglądarce | nic, publikuje się po `git push` |
+| **Teraz** | Na komputerze | SQLite | patrz Uruchomienie |
+| **Może być** | Własny serwer (VPS) | SQLite | Docker, domena i HTTPS (Caddy) |
+| **Później** | Kilka serwerów | PostgreSQL, np. Neon lub Supabase | zmiany w kodzie zapytań do bazy |
 
-Serwer potrzebuje Dockera, domeny i trwałego dysku. Krok po kroku (GitHub Pages, serwer, przeniesienie danych, kopie): [docs/hosting.md](docs/hosting.md).
+Demo nie ma kont, e-maili, GPS ani kopii automatycznych. Krok po kroku: [docs/hosting.md](docs/hosting.md).
 
 ## Bezpieczeństwo
 
-Dotyczy wersji serwerowej: hasła haszowane scryptem, opcjonalny kod z aplikacji (TOTP), limit prób logowania, sesje unieważniane po zmianie hasła, ochrona CSRF, nagłówki CSP i HSTS, sprawdzanie uprawnień i danych przy każdym żądaniu, kontrola zawartości wgrywanych plików. Wersja na GitHub Pages nie ma logowania, więc nie zostawiaj w niej danych na cudzym komputerze.
+Dotyczy wersji serwerowej: hasła haszowane scryptem, opcjonalny kod z aplikacji (TOTP), limit prób logowania, sesje unieważniane po wylogowaniu i zmianie hasła, ochrona CSRF, nagłówki CSP i HSTS, sprawdzanie uprawnień i danych przy każdym żądaniu, kontrola zawartości wgrywanych plików. Wersja na GitHub Pages nie ma logowania, więc nie zostawiaj w niej danych na cudzym komputerze.
 
 ## Budowa
 

@@ -53,6 +53,13 @@ Server version only. Full list (e-mail, GPS, maps, backups): [`.env.example`](.e
 
 ## Hosting
 
+| | Where | Database | What it takes |
+| --- | --- | --- | --- |
+| **Now** | GitHub Pages (demo) | in the browser | nothing, published on every `git push` |
+| **Now** | Your computer | SQLite | see Getting started |
+| **Can be** | Own server (VPS) | SQLite | Docker, a domain and HTTPS (Caddy) |
+| **Later** | Several servers | PostgreSQL, e.g. Neon or Supabase | changes to the database queries |
+
 - **GitHub Pages:** set Settings → Pages → Source to **GitHub Actions**. Every push to `main` publishes a new version. No accounts, e-mails or GPS; the data stays in one browser.
 - **Server** (a VPS or a cloud virtual machine, e.g. AWS, Azure, Google Cloud, Hetzner, OVH; with Docker, a domain and open ports 80 and 443): needs a persistent disk, so serverless hosting is not enough.
 
@@ -73,7 +80,7 @@ Step by step (in Polish): [docs/hosting.md](docs/hosting.md).
 
 ## Security
 
-Server version: scrypt password hashes, optional authenticator codes (TOTP), login rate limiting, sessions revoked after a password change, CSRF protection, CSP and HSTS headers, permissions and data checked on every request, content checks on uploaded files. The GitHub Pages version has no login, so do not leave data in it on someone else's computer.
+Server version: scrypt password hashes, optional authenticator codes (TOTP), login rate limiting, sessions revoked after signing out or changing the password, CSRF protection, CSP and HSTS headers, permissions and data checked on every request, content checks on uploaded files. The GitHub Pages version has no login, so do not leave data in it on someone else's computer.
 
 ## Architecture
 
